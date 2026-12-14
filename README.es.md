@@ -1,0 +1,213 @@
+# ATLAS Research Agent
+
+**Idioma:** Español · [English](README.md)
+
+ATLAS Research Agent es un asistente autónomo de investigación de propósito general construido con **smolagents** y **Gradio** para el proyecto final del **Hugging Face AI Agents Course**. Está diseñado para resolver las 20 preguntas de nivel 1 del benchmark GAIA que sirve la API oficial de evaluación del curso, devolviendo respuestas concisas compatibles con la comparación **Exact Match** de la API.
+
+- **Autor:** Aythami Melián Perdomo
+- **Organización:** CodeSecure Forge
+- **GitHub:** [ajmelian](https://github.com/ajmelian) · **Hugging Face:** [ajmelper](https://huggingface.co/ajmelper)
+- **Licencia:** MIT
+
+## Nota aclaratoria importante sobre Hugging Face Spaces y GitHub
+
+Las instrucciones del curso proponen desplegar el agente como un Space Gradio gratuito en Hugging Face y usar la URL de ese Space como enlace de código (`agent_code`). Sin embargo, cuando el proyecto estuvo listo para desplegarse (2026-12-14), Hugging Face devolvió **HTTP 402 Payment Required** al intentar crear un Space Gradio (o Docker) con el hardware `cpu-basic`:
+
+```text
+Static Spaces are free for everyone, but hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription.
+```
+
+Actualmente solo los Spaces **estáticos** son gratuitos para todos; un Space estático no puede ejecutar un backend Python/Gradio. Dado que el proyecto evita explícitamente contratar infraestructura de pago sin autorización, **no ha sido posible usar Hugging Face Spaces de forma gratuita como indica la documentación del curso**. Como alternativa, todo el código fuente público se aloja en **GitHub**:
+
+- Repositorio: `https://github.com/ajmelian/atlas-research-agent`
+
+Consecuencias de esta sustitución:
+
+- El código se ejecuta en local y es completamente testeable.
+- No existe un `SPACE_ID` de Hugging Face en este despliegue, por lo que el botón de envío oficial permanece deshabilitado por defecto; la API oficial requiere la URL pública del código y un usuario autenticado de Hugging Face.
+- **Todavía no se ha enviado nada a la API oficial ni existe una puntuación oficial.** Los resultados locales que se muestran abajo proceden de ejecuciones reales del agente, no de la API de puntuación oficial.
+
+## Qué es y para qué sirve
+
+Para cada pregunta, el agente interpreta el objetivo y el formato de respuesta requerido, selecciona herramientas de forma dinámica mediante el bucle ReAct/CodeAct de `smolagents`, reúne y contrasta evidencias, valida la respuesta final y devuelve **únicamente** la respuesta solicitada (sin explicaciones, citas, Markdown ni el prefijo `FINAL ANSWER`).
+
+Capacidades principales:
+
+- `CodeAgent` autónomo (con `ToolCallingAgent` opcional) usando el prompt evaluado en inglés.
+- Doce herramientas: búsqueda web, visita de páginas, Wikipedia, archivos de tarea, PDF, hojas de cálculo (XLSX/XLS/CSV/TSV), cálculos Python controlados, análisis de imágenes, transcripción de audio, archivos ZIP, validación de respuestas y lectura inerte de texto.
+- Cliente tipado para la API oficial de evaluación: `GET /questions`, `GET /random-question`, `GET /files/{task_id}` y `POST /submit`.
+- Evaluación completa de 20 preguntas con persistencia atómica por tarea, reanudación tras interrupciones, repeticiones forzadas y exportación JSON/CSV/XLSX.
+- Interfaz Gradio con OAuth de Hugging Face (cuando está disponible), configuración no sensible del modelo, pregunta personalizada, pregunta aleatoria de GAIA, progreso, tabla de resultados, exportación y botón de envío oficial independiente.
+- Controles de seguridad frente a prompt injection, SSRF, ejecución insegura de código, path traversal, ZIP Slip/zip bombs, descargas excesivas, fuga de secretos y consulta de ground truth del benchmark.
+- Logs JSON estructurados, trazas JSONL por tarea, contabilidad de tokens y estimación opcional de costes.
+
+## Cómo funciona
+
+```text
+Interfaz Gradio (app.py)
+  ├── Pregunta personalizada / aleatoria ──► AtlasAgent (smolagents CodeAgent)
+  ├── Evaluación (20 preguntas) ──► EvaluationRunner ──► RunStore (.atlas/runs)
+  │                                     │                    ├── run.json
+  │                                     │                    ├── tasks/<task_id>.json
+  │                                     │                    ├── traces/<task_id>.jsonl
+  │                                     │                    └── exports/
+  │                                     ▼
+  │                              GaiaClient ◄──► API oficial de evaluación
+  └── Botón "Enviar" independiente ──► build_submission_from_store ──► POST /submit
+```
+
+1. El runner obtiene las 20 preguntas de la API oficial y crea un espacio de trabajo aislado por tarea.
+2. El agente recibe la pregunta, el `task_id` y el nombre de archivo asociado (si existe). Las herramientas están vinculadas al contexto de la tarea, de modo que `download_task_file` solo acepta el `task_id` actual.
+3. `CodeAgent` ejecuta el bucle autónomo con `max_steps` (20 por defecto) y un presupuesto de tiempo por pregunta. Cada invocación de herramienta y cada error quedan registrados en la traza.
+4. La respuesta candidata se valida de forma conservadora: solo se limpian espacios exteriores o redundantes; se preservan mayúsculas, puntuación, precisión decimal y unidades. Se rechazan explicaciones, Markdown y el prefijo `FINAL ANSWER`. Se permite un único intento de recuperación acotado.
+5. Las evidencias (URLs, herramientas, ajustes) se guardan separadas de la respuesta enviada.
+6. El registro de la tarea se escribe de forma atómica. Las tareas `running` interrumpidas pasan a `pending` al reanudar; las completadas se omiten salvo repetición forzada.
+7. Exportar o ejecutar nunca llama a `/submit`; el envío oficial es una acción independiente y explícita.
+
+### Herramientas
+
+| Herramienta | Función |
+|---|---|
+| `web_search` | Busca en la web (DuckDuckGo vía `ddgs` por defecto) y devuelve título, URL y fragmento. |
+| `visit_webpage` | Recupera páginas HTTP(S) públicas, limpia el HTML y devuelve texto legible truncado. |
+| `wikipedia_search` | Busca en Wikipedia y devuelve resúmenes y URLs de referencia. |
+| `download_task_file` | Descarga el archivo de la tarea GAIA actual mediante `GET /files/{task_id}` con límites de tamaño/tipo y un buzón local opcional para archivos de entrada legítimos. |
+| `read_pdf` | Extrae texto y metadatos de PDF con PyMuPDF. |
+| `read_spreadsheet` | Operaciones declarativas de vista previa, filtro, orden y agregación sobre XLSX, XLS, CSV y TSV. |
+| `python_calculator` | Cálculos numéricos y estadísticos controlados en un ejecutor restringido. |
+| `analyze_image` | Analiza imágenes con un modelo multimodal configurable (por defecto, el modelo principal). |
+| `transcribe_audio` | Transcribe audio mediante una API compatible con OpenAI `/audio/transcriptions` (por defecto: router de Hugging Face con `openai/whisper-large-v3-turbo`). |
+| `read_archive` | Lista y extrae ZIP de forma segura (sin ZIP Slip, enlaces simbólicos, cifrado ni zip bombs). |
+| `validate_answer` | Validación determinista de restricciones de formato e higiene de la respuesta final. |
+| `read_text_file` | Lectura auxiliar e inerte de archivos de texto/código; los `.py` nunca se ejecutan. |
+
+## Stack técnico
+
+- Python 3.12+ (Ubuntu local).
+- `smolagents==1.26.0`, `gradio[oauth]==5.50.0`, `httpx`, `beautifulsoup4`, `pandas`, `openpyxl`, `xlrd`, `pymupdf`, `pillow`, `ddgs`, `python-dotenv`.
+- Calidad: `pytest`, `ruff`, `mypy`.
+- Modelo: adaptador agnóstico de proveedor con `InferenceClientModel` (`hf`), `OpenAIModel` (`openai_compatible`) y `LiteLLMModel` opcional. Por defecto: **OpenCode Go / DeepSeek V4.1 Flash** (`https://opencode.ai/inference/go/openai/v1`, modelo `deepseek-v4.1-flash`) con cabeceras `x-opencode-session` y `User-Agent` propias.
+- Persistencia: archivos JSON locales con escritura atómica (`temporal + os.replace`); sin base de datos externa ni microservicios.
+
+## Estructura del proyecto
+
+```text
+.
+├── app.py                     # Interfaz Gradio
+├── src/atlas/
+│   ├── agent.py               # Agente smolagents, recuperación, resultados
+│   ├── config.py              # Configuración tipada desde entorno
+│   ├── models.py              # Fábrica de modelos agnóstica al proveedor
+│   ├── prompts.py             # Prompt evaluado + reglas de integridad
+│   ├── validation.py          # Validación conservadora para Exact Match
+│   ├── files.py               # Contexto de tarea, workspace confinado, buzón opcional
+│   ├── multimodal.py          # APIs de análisis de imagen y transcripción de audio
+│   ├── gaia/                  # Cliente tipado, esquemas y errores de la API
+│   ├── tools/                 # Herramientas y registro por tarea
+│   ├── research/web.py        # Búsqueda web, extracción de páginas, Wikipedia
+│   ├── evaluation/            # Runner, store atómico, exportación
+│   ├── security/              # Anti-SSRF, rutas, redacción, ejecutor, integridad
+│   └── observability/         # Logs JSON, trazas JSONL, tokens/costes, OTel opcional
+├── tests/                     # Pruebas unitarias, integración, contrato y seguridad
+├── openspec/                  # Especificaciones y cambio OpenSpec
+├── docs/                      # Arquitectura, seguridad, evaluación, despliegue, investigación
+├── requirements.txt
+├── pyproject.toml
+├── .env.example
+└── CHANGELOG.md
+```
+
+## Requisitos para su funcionamiento
+
+- **Sistema:** Ubuntu/Linux (o cualquier sistema con Python 3.12+), acceso a internet para el endpoint del modelo, la API de evaluación de GAIA, búsqueda web/Wikipedia y, opcionalmente, la API de transcripción de audio. No se necesita GPU.
+- **Dependencias Python:** instaladas desde `requirements.txt` (smolagents, Gradio, httpx, pandas, PyMuPDF, Pillow, etc.).
+- **Archivo `.env` local (no se sube a GitHub):** copiar `.env.example` a `.env` en la raíz del proyecto y rellenar los valores. `.env` está incluido en `.gitignore` y nunca debe commitearse ni compartirse.
+  ```bash
+  cp .env.example .env
+  chmod 600 .env
+  ```
+- **Token obligatorio para el modelo:** `ATLAS_API_KEY` en `.env` debe contener una API key de OpenCode Console (`oc_sk_...`) de un workspace con suscripción **OpenCode Go** activa o saldo. Sin ella el agente no puede llamar al modelo.
+- **Token opcional para transcripción de audio:** `HF_TOKEN` (token de Hugging Face con permiso de Inference Providers) o `ATLAS_AUDIO_API_KEY` + `ATLAS_AUDIO_API_BASE` + `ATLAS_AUDIO_MODEL` para cualquier proveedor compatible con OpenAI `/audio/transcriptions`. Sin él, las tareas de audio fallan con un error explícito en lugar de inventar una transcripción.
+- **Sin claves necesarias para:** la API pública de evaluación de GAIA (`/questions`, `/random-question`, `/files/{task_id}`), Wikipedia o la búsqueda por defecto en DuckDuckGo (`ddgs`).
+- **Variables opcionales:** `ATLAS_PRICE_INPUT_PER_MTOK` / `ATLAS_PRICE_OUTPUT_PER_MTOK` para estimar costes; `ATLAS_LOCAL_TASK_FILES_DIR` para archivos de entrada pre-cargados de procedencia legítima; overrides de modelo, límites y endpoint (ver `.env.example`).
+- **Autenticación para la interfaz / envío oficial:** `HF_TOKEN` o `hf auth login` activa el botón de login OAuth de Hugging Face en local. El envío oficial requiere además un Space público de Hugging Face (`SPACE_ID`), no disponible en este despliegue solo con GitHub, por lo que el envío está deshabilitado por defecto.
+
+## Instalación y uso local
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt pytest ruff mypy
+cp .env.example .env    # rellenar tokens y configuración en local; nunca commitear .env
+chmod 600 .env
+python app.py
+```
+
+El modelo por defecto lee `ATLAS_API_KEY` desde `.env`; la transcripción de audio lee `HF_TOKEN` (o `ATLAS_AUDIO_API_KEY`) desde `.env`.
+
+Ejecutar los controles de calidad:
+
+```bash
+pytest -q
+ruff check src app.py tests
+mypy
+```
+
+Las pruebas usan preguntas sintéticas y dobles locales; la suite automatizada bloquea sockets de red reales y nunca consume la API oficial de evaluación.
+
+## Configuración destacada
+
+| Variable | Valor por defecto | Propósito |
+|---|---|---|
+| `ATLAS_MODEL_PROVIDER` | `openai_compatible` | `openai_compatible`, `hf` o `litellm`. |
+| `ATLAS_MODEL_ID` | `deepseek-v4.1-flash` | Identificador del modelo. |
+| `ATLAS_API_BASE` | `https://opencode.ai/inference/go/openai/v1` | Endpoint compatible con OpenAI. |
+| `ATLAS_API_KEY` | — (secreto) | Clave del proveedor. |
+| `ATLAS_MAX_STEPS` | `20` | Pasos máximos del agente por pregunta. |
+| `ATLAS_MAX_QUESTION_TIME_S` | `300` | Presupuesto de tiempo por pregunta. |
+| `ATLAS_GAIA_API_URL` | `https://agents-course-unit4-scoring.hf.space` | API oficial de evaluación. |
+| `ATLAS_RUN_DIR` | `.atlas/runs` | Directorio de persistencia. |
+| `ATLAS_AUDIO_MODEL` | `openai/whisper-large-v3-turbo` | Modelo de transcripción de audio. |
+| `ATLAS_AUDIO_API_BASE` | `https://router.huggingface.co/v1` | URL base de la API de audio. |
+| `ATLAS_LOCAL_TASK_FILES_DIR` | vacío | Buzón opcional de archivos de entrada legítimos. |
+| `ATLAS_PRICE_INPUT_PER_MTOK` / `ATLAS_PRICE_OUTPUT_PER_MTOK` | vacío | Precios opcionales para estimar costes. |
+
+Lista completa y valores por defecto: [`.env.example`](.env.example) y [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+## Estado de la evaluación (ejecución local real, no oficial)
+
+- **Fecha:** 2026-12-14 · **Run ID:** `20261214T225316Z-bfac555c`
+- **Modelo:** OpenCode Go / DeepSeek V4.1 Flash.
+- **Resultado:** 9 tareas completadas y 11 fallidas: las 5 tareas con archivo (el endpoint oficial `GET /files/{task_id}` devolvió HTTP 404 en todas) y 6 tareas de texto que alcanzaron el límite de 20 pasos.
+- **Tokens:** 3 344 792 de entrada / 96 475 de salida (coste de referencia ≈ 0.56 USD a 0.15/0.60 USD por Mtok, sujeto a los límites del plan Go).
+- **Puntuación oficial:** **no enviada / desconocida**. El techo local de completadas es 9/20 = 45 %, pero solo la API oficial determina si son correctas.
+
+Informe detallado de resultados: [`docs/RESULTS.es.md`](docs/RESULTS.es.md) · [`docs/RESULTS.en.md`](docs/RESULTS.en.md). Más detalles y notas sobre ejecuciones descartadas: [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
+## Seguridad e integridad académica
+
+- El contenido externo se delimita y se trata como dato no confiable; la inyección de delimitadores se neutraliza.
+- El guard anti-SSRF valida esquema, credenciales, puerto, IP resuelta y cada redirección; bloquea direcciones privadas, loopback, link-local y de metadatos.
+- El acceso a archivos queda confinado al workspace de la tarea; la extracción ZIP se valida antes de escribir.
+- El código del agente se ejecuta en un ejecutor restringido (`LocalPythonExecutor`, importaciones mínimas, sin secretos en su entorno, sin acceso a red/sistema de archivos/SO) con un ejecutor Docker opcional si está disponible. Una lista de importaciones permitidas no se considera una frontera de seguridad completa.
+- Los secretos se redactan en logs, trazas, errores y exportaciones; `.env` está ignorado por Git.
+- El control de integridad (`atlas.security.integrity`) bloquea búsquedas con `task_id`/UUIDs, frases de ground truth (`expected answer`, `ground truth`, `answer key`, `questions_data`, `owl-sft`, …) y URLs de repositorios/datasets de respuestas. El prompt también prohíbe explícitamente usar respuestas del benchmark o ground truth.
+- No hay respuestas del benchmark, identificadores de tareas ni listas de soluciones incrustadas en el código fuente.
+
+Ver [`docs/SECURITY.md`](docs/SECURITY.md) y [`openspec/changes/build-atlas-research-agent/`](openspec/changes/build-atlas-research-agent/).
+
+## Documentación
+
+- [README en inglés](README.md)
+- [Informe de resultados (Español)](docs/RESULTS.es.md) · [Results report (English)](docs/RESULTS.en.md)
+- [Investigación y restricciones de la fase 1](docs/PHASE1_RESEARCH.md)
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Seguridad](docs/SECURITY.md)
+- [Evaluación](docs/EVALUATION.md)
+- [Despliegue](docs/DEPLOYMENT.md)
+- [Propuesta OpenSpec](openspec/changes/build-atlas-research-agent/proposal.md)
+- [Registro de cambios](CHANGELOG.md)
+
+## Licencia
+
+MIT © 2026 Aythami Melián Perdomo — CodeSecure Forge. Ver [LICENSE](LICENSE).
