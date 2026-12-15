@@ -57,7 +57,9 @@ def analyze_image(
     }
     url = f"{base}/chat/completions"
     owns = client is None
-    http = client or httpx.Client(timeout=settings.gaia_timeout_s, transport=transport, follow_redirects=True)
+    http = client or httpx.Client(
+        timeout=max(settings.gaia_timeout_s, 120.0), transport=transport, follow_redirects=True
+    )
     try:
         response = http.post(url, json=payload, headers=headers)
         if response.status_code >= 400:

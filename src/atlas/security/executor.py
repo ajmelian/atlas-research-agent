@@ -6,7 +6,7 @@ from typing import Any
 
 from ..config import ConfigError, Settings
 
-CALCULATOR_IMPORTS = ["math", "statistics", "json", "datetime"]
+CALCULATOR_IMPORTS = ["math", "statistics", "json", "datetime", "chess"]
 MAX_CALCULATOR_OPERATIONS_HINT = 1_000_000
 
 
@@ -40,7 +40,7 @@ def code_agent_executor_kwargs(settings: Settings) -> dict[str, Any]:
     """
 
     if settings.executor_type == "local":
-        return {}
+        return {"executor_kwargs": {"timeout_seconds": settings.code_timeout_s}}
     if settings.executor_type == "docker":
         try:
             import docker  # noqa: F401
@@ -49,7 +49,7 @@ def code_agent_executor_kwargs(settings: Settings) -> dict[str, Any]:
                 "ATLAS_EXECUTOR_TYPE=docker requiere el extra 'docker' de smolagents y un daemon accesible"
             ) from exc
         # DockerExecutor accepts network/image kwargs; keep the container network disabled.
-        return {"executor_kwargs": {"network": False}}
+        return {"executor_kwargs": {"network": False, "timeout_seconds": settings.code_timeout_s}}
     raise ExecutorConfigurationError(f"Ejecutor no soportado: {settings.executor_type}")
 
 

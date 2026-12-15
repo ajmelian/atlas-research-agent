@@ -50,7 +50,8 @@ def test_sanitized_executor_env_has_no_secrets(monkeypatch) -> None:
 def test_code_agent_executor_configuration(make_settings) -> None:
     from atlas.security.executor import ExecutorConfigurationError
 
-    assert code_agent_executor_kwargs(make_settings(ATLAS_EXECUTOR_TYPE="local")) == {}
+    local_kwargs = code_agent_executor_kwargs(make_settings(ATLAS_EXECUTOR_TYPE="local"))
+    assert local_kwargs["executor_kwargs"]["timeout_seconds"] == 180
     docker_settings = make_settings(ATLAS_EXECUTOR_TYPE="docker")
     try:
         result = code_agent_executor_kwargs(docker_settings)

@@ -33,7 +33,7 @@ Only **static** Spaces and the free **ZeroGPU (`zero-a10g`)** flavor with a `@sp
 Consequences:
 
 - The code runs locally, is fully testable, and the Space is live (verified end-to-end with a synthetic question).
-- **Official submission completed (2026-12-15):** the official API returned **60.0 % (12/20 correct)** for user `ajmelper` with the Space `agent_code`, updating the leaderboard. This meets the 30 % course threshold and the 60 % technical target. The local run results below come from real executions of the agent.
+- **Official submission completed (2026-12-15):** after a second iteration that recovered 2 more answers, the official API returned **70.0 % (14/20 correct)** for user `ajmelper` with the Space `agent_code` (up from 60.0 % / 12/20 in the first submission). This exceeds the 30 % course threshold and the 60 % technical target. The local run results below come from real executions of the agent.
 
 ## What it does
 
@@ -42,7 +42,7 @@ For each question, the agent interprets the goal and required answer format, sel
 Main capabilities:
 
 - Autonomous `CodeAgent` (with optional `ToolCallingAgent`) using the evaluated English prompt.
-- Twelve tools covering web search, webpages, Wikipedia, task files, PDF, spreadsheets (XLSX/XLS/CSV/TSV), controlled Python calculations, image analysis, audio transcription, ZIP archives, answer validation and inert text reading.
+- Fourteen tools covering web search, webpages, Wikipedia, task files, PDF, spreadsheets (XLSX/XLS/CSV/TSV), controlled Python calculations, chess analysis, image analysis, public YouTube video analysis, audio transcription, ZIP archives, answer validation and inert text reading.
 - Typed client for the official Agent Evaluation API: `GET /questions`, `GET /random-question`, `GET /files/{task_id}`, `POST /submit`.
 - Full 20-question evaluation with atomic per-task persistence, resumption after interruption, forced retries, and JSON/CSV/XLSX export.
 - Gradio interface with Hugging Face OAuth (when available), non-sensitive model configuration, custom question, random GAIA question, progress, results table, export and a separate official submission button.
@@ -88,6 +88,8 @@ Gradio UI (app.py)
 | `read_archive` | List/extract ZIP files safely (no ZIP Slip, symlinks, encryption or zip bombs). |
 | `validate_answer` | Deterministic validation of formatting constraints and final answer hygiene. |
 | `read_text_file` | Auxiliary inert reading of text/code files; `.py` files are never executed. |
+| `analyze_video` | Download a public YouTube video (≤5 min, low-res) with yt-dlp, sample up to 30 frames into a contact sheet and analyse it with the vision model. |
+| `chess_analyze` | Validate a chess FEN with python-chess and, when a local Stockfish binary is configured (`ATLAS_STOCKFISH_PATH`), return the best move in SAN/UCI. |
 
 ## Technical stack
 
@@ -184,14 +186,14 @@ Tests use synthetic questions and local doubles; real network sockets are blocke
 
 Full list and defaults: [`.env.example`](.env.example) and [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-## Evaluation status (official result: 60.0 % — 12/20)
+## Evaluation status (official result: 70.0 % — 14/20)
 
 - **Run date:** 2026-12-14 · **Selective retries:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
 - **Model:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; retries with `max_steps=30`, remote PDF reading, local `faster-whisper:base` audio backend).
-- **Outcome:** **16 tasks completed and 4 failed** (local ceiling **16/20 = 80 %** if all completed answers were correct). Failures: question 2 (YouTube video, step limit), question 4 (chess-puzzle image, 700 s timeout), question 8 (LibreTexts, step limit), question 15 (NASA award paper, step limit).
+- **Outcome:** **18 tasks completed and 2 failed** (local ceiling **18/20 = 90 %** if all completed answers were correct). Failures: question 4 (chess-puzzle image, timeout) and question 15 (NASA award paper, step limit).
 - **File tasks:** after the owner accepted the access terms of the official gated `gaia-benchmark/GAIA` dataset, only the 5 input files were downloaded to the git-ignored local inbox `.atlas/task_files/` (no parquet/metadata/ground truth). Re-running with `ATLAS_LOCAL_TASK_FILES_DIR` solved 4 of 5 file tasks (2 MP3 with local Whisper, 1 `.py` read as inert text, 1 XLSX); only the chess-puzzle image timed out.
-- **Tokens recorded:** 3,253,213 input / 92,273 output in the final state of the last attempts; 6,270,816 / 166,670 across all attempts with data (the timed-out image attempt reported no tokens). Reference cost ≈ 1.04 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits.
-- **Official score:** **60.0 % — 12/20 correct** (submitted 2026-12-15T12:34:17Z as `ajmelper` with `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; API message: `High score updated on leaderboard.`). This meets the 30 % minimum and the 60 % target; the 80 % local ceiling was not reached because the 4 failed tasks were submitted empty.
+- **Tokens recorded:** 2,359,757 input / 75,167 output in the final state of the last attempts; 10,525,471 / 252,462 across all attempts with data (the timed-out image attempt reported no tokens). Reference cost ≈ 1.73 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits.
+- **Official score:** **70.0 % — 14/20 correct** (second submission 2026-12-15T15:05:59Z as `ajmelper` with `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; API message: `High score updated on leaderboard.`). The first submission scored 60.0 % (12/20); recovering questions 2 and 8 added 2 correct answers. The 2 still-failed tasks (4 and 15) were submitted empty.
 - **Quality gates:** 146 tests passing, `ruff check` and `mypy` clean.
 
 Detailed results report: [`docs/RESULTS.en.md`](docs/RESULTS.en.md) · [`docs/RESULTS.es.md`](docs/RESULTS.es.md). More details and discarded-run notes: [`docs/EVALUATION.md`](docs/EVALUATION.md).

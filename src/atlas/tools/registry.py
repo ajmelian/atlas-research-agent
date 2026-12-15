@@ -11,6 +11,7 @@ from ..files import TaskContext
 from ..gaia.client import GaiaClient
 from ..research.web import SearchFn
 from ..validation import make_answer_validator_tool
+from .chess import ChessAnalyzerTool
 from .compute import PythonCalculatorTool
 from .files import (
     ArchiveReaderTool,
@@ -19,7 +20,7 @@ from .files import (
     ReadTextFileTool,
     SpreadsheetReaderTool,
 )
-from .multimodal import AudioTranscriberTool, ImageAnalyzerTool
+from .multimodal import AudioTranscriberTool, ImageAnalyzerTool, VideoAnalyzerTool
 from .web import VisitWebpageTool, WebSearchTool, WikipediaSearchTool
 
 REQUIRED_TOOL_NAMES = (
@@ -35,7 +36,7 @@ REQUIRED_TOOL_NAMES = (
     "read_archive",
     "validate_answer",
 )
-AUXILIARY_TOOL_NAMES = ("read_text_file",)
+AUXILIARY_TOOL_NAMES = ("read_text_file", "analyze_video", "chess_analyze")
 
 
 def build_task_tools(
@@ -57,8 +58,10 @@ def build_task_tools(
         PdfReaderTool(settings, context),
         SpreadsheetReaderTool(settings, context),
         PythonCalculatorTool(settings),
+        ChessAnalyzerTool(settings),
         ImageAnalyzerTool(settings, context, transport=http_transport),
         AudioTranscriberTool(settings, context, transport=http_transport),
+        VideoAnalyzerTool(settings, context),
         ArchiveReaderTool(settings, context),
         ReadTextFileTool(settings, context),
         make_answer_validator_tool(),

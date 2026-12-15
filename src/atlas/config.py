@@ -28,6 +28,7 @@ DEFAULT_AUTHORIZED_IMPORTS = (
     "collections",
     "itertools",
     "unicodedata",
+    "chess",
 )
 
 
@@ -116,6 +117,8 @@ class Settings:
     max_question_time_s: int = 300
     requests_per_minute: float = 30.0
     executor_type: str = "local"
+    code_timeout_s: int = 180
+    stockfish_path: str | None = None
     authorized_imports: tuple[str, ...] = DEFAULT_AUTHORIZED_IMPORTS
     recovery_enabled: bool = True
     planning_interval: int | None = None
@@ -235,6 +238,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_question_time_s=_int(source, "ATLAS_MAX_QUESTION_TIME_S", 300, minimum=10, maximum=7200),
         requests_per_minute=_float(source, "ATLAS_REQUESTS_PER_MINUTE", 30.0, minimum=1.0, maximum=6000.0) or 30.0,
         executor_type=executor_type,
+        code_timeout_s=_int(source, "ATLAS_CODE_TIMEOUT_S", 180, minimum=5, maximum=600),
+        stockfish_path=_get(source, "ATLAS_STOCKFISH_PATH"),
         authorized_imports=_csv(source, "ATLAS_AUTHORIZED_IMPORTS", DEFAULT_AUTHORIZED_IMPORTS),
         recovery_enabled=_bool(source, "ATLAS_RECOVERY_ENABLED", True),
         planning_interval=planning_interval,
@@ -355,6 +360,8 @@ def redacted_summary(settings: Settings) -> dict[str, Any]:
         "max_steps": settings.max_steps,
         "agent_type": settings.agent_type,
         "executor_type": settings.executor_type,
+        "code_timeout_s": settings.code_timeout_s,
+        "stockfish_configured": bool(settings.stockfish_path),
         "gaia_api_url": settings.gaia_api_url,
         "run_dir": str(settings.run_dir),
         "vision_model": settings.vision_model or settings.model_id,

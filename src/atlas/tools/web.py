@@ -8,7 +8,6 @@ import httpx
 from smolagents import Tool
 
 from ..config import Settings
-from ..prompts import wrap_untrusted
 from ..research.web import (
     SearchFn,
     fetch_webpage,
@@ -23,7 +22,7 @@ from ..security.integrity import (
     validate_source_url,
 )
 from ..security.url_guard import URLSecurityError
-from .common import to_json, tool_error, tool_ok
+from .common import tool_error, tool_ok
 
 __all__ = ["URLSecurityError", "VisitWebpageTool", "WebSearchTool", "WikipediaSearchTool"]
 
@@ -56,10 +55,15 @@ class WebSearchTool(Tool):
             limit = max(1, min(int(max_results or 5), 10))
             results = run_search(query, limit, self.settings.search_provider, self.search_fn)
             results = self._filter_results(results)
-            if not results:
-                return tool_ok({"query": query, "results": [], "message": "No results found."})
-            payload = tool_ok({"query": query, "results": results})
-            return wrap_untrusted("web_search", payload)
+            return tool_ok(
+                {
+                    "untrusted": True,
+                    "source": "web_search",
+                    "query": query,
+                    "results": results,
+                    **({} if results else {"message": "No results found."}),
+                }
+            )
         except IntegrityPolicyError as exc:
             return tool_error(exc, error_type="integrity_policy")
         except Exception as exc:
@@ -119,7 +123,7 @@ class VisitWebpageTool(Tool):
                     resolver=self._resolver,
                     max_pdf_pages=self.settings.max_pdf_pages,
                 )
-            return wrap_untrusted("visit_webpage", to_json(page))
+            return tool_ok({"untrusted": True, "source": "visit_webpage", **page})
         except IntegrityPolicyError as exc:
             return tool_error(exc, error_type="integrity_policy")
         except URLSecurityError as exc:
@@ -159,7 +163,15 @@ class WikipediaSearchTool(Tool):
                 timeout=15.0,
                 transport=self._transport,
             )
-            return wrap_untrusted("wikipedia", wikipedia_results_text(query, results))
+            return tool_ok(
+                {
+                    "untrusted": True,
+                    "source": "wikipedia",
+                    "query": query,
+                    "results": results,
+                    "text": wikipedia_results_text(query, results),
+                }
+            )
         except IntegrityPolicyError as exc:
             return tool_error(exc, error_type="integrity_policy")
         except Exception as exc:

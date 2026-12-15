@@ -26,6 +26,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Pruebas unitarias adicionales para `files`, `evaluation.store`, helpers de la interfaz, logging JSON, filtrado de integridad y audio local (146 pruebas en total).
 - Documentos de resultados bilingües: `docs/RESULTS.es.md` y `docs/RESULTS.en.md`.
 - README bilingüe (inglés en `README.md`, español en `README.es.md`) con requisitos, tokens en `.env`, funcionamiento y estado del despliegue.
+- **Tercera iteración (2026-12-15):** cabeceras de navegador en `visit_webpage`, salidas JSON limpias con `untrusted: true`, herramientas `analyze_video` (yt-dlp + ffmpeg + modelo visual) y `chess_analyze` (python-chess + Stockfish opcional), `chess` en importaciones permitidas, `ATLAS_CODE_TIMEOUT_S=180`, prompt de parseo JSON/vídeo/ajedrez y modelo alternativo `qwen3.8-flash` para reintentos. 157 pruebas en verde.
+- Segundo envío oficial: **70.0 % (14/20 aciertos)**, 2026-12-15T15:05:59Z; estado local 18 completadas / 2 fallidas (preguntas 4 y 15 vacías).
 - **Skills:** instalada la skill global `hf-cli` en `~/.agents/skills/hf-cli` y CLI `hf` 2.7.0 para gestionar Spaces y repositorios de Hugging Face.
 - **Despliegue en Hugging Face Space:** `ajmelper/Final_Assignment_Template` en hardware gratuito `zero-a10g` (ZeroGPU), no-op `@spaces.GPU` en `app.py`, secreto `ATLAS_API_KEY` y variables de precio/audio configurados en el Space; verificado de extremo a extremo con `12 * 12` → `144` en 2.5 s.
 - Backend de audio local gratuito por defecto con `faster-whisper` (`base`, CPU, `int8`) y decodificación vía ffmpeg/`imageio-ffmpeg`; la API OpenAI-compatible `/audio/transcriptions` queda como opción (el router de HF devolvió HTTP 402 sin créditos/PRO).
@@ -42,22 +44,22 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - `visit_webpage` extrae texto de PDF remotos (`application/pdf`) usando PyMuPDF; `ATLAS_MAX_WEB_MB` pasa a 8 por defecto.
 - Reintento selectivo de las 6 tareas de texto fallidas con `max_steps=30`: 3 recuperadas (preguntas 1, 5 y 16).
-- Estado final del run `20261214T225316Z-bfac555c`: **16 completadas / 4 fallidas** (techo local **80 %**): fallan las preguntas 2 (vídeo de YouTube), 4 (imagen de puzzle de ajedrez), 8 (LibreTexts) y 15 (paper NASA). No enviado a la API oficial.
+- Estado final del run `20261214T225316Z-bfac555c`: **18 completadas / 2 fallidas** (techo local **90 %**): fallan las preguntas 4 (imagen de puzzle de ajedrez) y 15 (paper NASA). Enviado a la API oficial: **70.0 % (14/20)**.
 
 ### Verified
 
-- `pytest` (146 pruebas), `ruff check` y `mypy` en verde en local.
+- `pytest` (157 pruebas), `ruff check` y `mypy` en verde en local.
 - `python app.py` arranca en local; en el Space está `RUNNING` con OAuth activado y `GET /config` correcto.
 - Prueba real local con OpenCode Go / `deepseek-v4.1-flash`: `17 * 23` → `391`.
 - Prueba real en el Space desplegado: `12 * 12` → `144` (2.5 s, 3 719/35 tokens, coste `$0.0006`).
 - Prueba real de transcripción local: MP3 de tarea transcrito con `faster-whisper:base` en ~2.6 s.
-- Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 16 completadas, 4 fallidas, 0 evidencias de ground truth en el estado final; exportada a JSON/CSV/XLSX.
-- Envío oficial: **60.0 % (12/20)** — supera el mínimo del 30 % y alcanza el objetivo del 60 %.
+- Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 18 completadas, 2 fallidas, 0 evidencias de ground truth en el estado final; exportada a JSON/CSV/XLSX.
+- Envíos oficiales: **60.0 % (12/20)** el 2026-12-15T12:34:17Z y **70.0 % (14/20)** el 2026-12-15T15:05:59Z; supera el mínimo del 30 % y el objetivo del 60 %.
 - `GET /files/{task_id}` sigue devolviendo 404 para las 5 tareas con archivo (re-verificado el 2026-12-14); recuperadas a través del buzón local con archivos oficiales de entrada.
 
 ### Known issues / pending
 
-- **Envío oficial completado:** 2026-12-15T12:34:17Z, usuario `ajmelper`, `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; puntuación oficial **60.0 % (12/20 aciertos)**; `High score updated on leaderboard.` Las 4 tareas fallidas se enviaron vacías.
-- 4 tareas siguen fallando: pregunta 2 (vídeo de YouTube), pregunta 4 (imagen de puzzle de ajedrez, timeout 700 s), pregunta 8 (LibreTexts) y pregunta 15 (paper NASA).
+- **Envío oficial completado:** segundo envío 2026-12-15T15:05:59Z, usuario `ajmelper`, `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; puntuación oficial **70.0 % (14/20 aciertos)**; `High score updated on leaderboard.` Las 2 tareas fallidas (4 y 15) se enviaron vacías. Primer envío: 60.0 % (12/20).
+- 2 tareas siguen fallando: pregunta 4 (imagen de puzzle de ajedrez) y pregunta 15 (paper NASA).
 - El Space se ejecuta en hardware gratuito `zero-a10g` con un no-op `@spaces.GPU`; `cpu-basic` para Gradio requiere PRO (HTTP 402).
 - No se han subido `.env`, `.atlas/` ni los archivos de tarea al repositorio de GitHub ni al Space.

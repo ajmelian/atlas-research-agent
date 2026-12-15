@@ -8,7 +8,6 @@ import httpx
 from PIL import Image
 
 from atlas.files import TaskContext
-from atlas.prompts import UNTRUSTED_END, UNTRUSTED_START
 from atlas.tools.multimodal import AudioTranscriberTool, ImageAnalyzerTool
 from atlas.tools.web import VisitWebpageTool, WebSearchTool, WikipediaSearchTool
 
@@ -25,8 +24,8 @@ def test_web_search_tool_results_empty_and_error(make_settings) -> None:
         settings, search_fn=lambda query, n: [{"title": "T", "url": "https://example.org", "snippet": "S"}]
     )
     output = tool.forward("synthetic query", 3)
-    assert output.startswith(UNTRUSTED_START) and output.endswith(UNTRUSTED_END)
-    payload = json.loads(output.strip(UNTRUSTED_START + "\n").rsplit("\n" + UNTRUSTED_END, 1)[0].split("\n", 1)[1])
+    payload = json.loads(output)
+    assert payload["ok"] is True and payload["untrusted"] is True and payload["source"] == "web_search"
     assert payload["results"][0]["url"] == "https://example.org"
 
     empty_tool = WebSearchTool(settings, search_fn=lambda q, n: [])
@@ -59,10 +58,10 @@ def test_visit_webpage_extracts_text_delimiters_and_blocks_ssrf(make_settings) -
         return ["93.184.216.34"] if host != "private.example" else ["10.0.0.7"]
 
     tool = VisitWebpageTool(settings, transport=httpx.MockTransport(handler), resolver=resolver)
-    output = tool.forward("https://example.org/page")
-    assert output.startswith(UNTRUSTED_START)
-    assert "Test Page" in output and "Useful content here." in output
-    assert "alert('x')" not in output and ".x{}" not in output
+    output = json.loads(tool.forward("https://example.org/page"))
+    assert output["ok"] is True and output["untrusted"] is True and output["source"] == "visit_webpage"
+    assert "Test Page" in output["text"] and "Useful content here." in output["text"]
+    assert "alert('x')" not in output["text"] and ".x{}" not in output["text"]
 
     blocked = json.loads(tool.forward("https://private.example/secret"))
     assert blocked["ok"] is False and blocked["error_type"] == "url_policy"
@@ -104,10 +103,10 @@ def test_visit_webpage_extracts_text_delimiters_and_blocks_ssrf(make_settings) -
         ),
         resolver=lambda host, port: ["93.184.216.34"],
     )
-    pdf_output = pdf_tool.forward("https://example.org/paper.pdf")
-    assert pdf_output.startswith(UNTRUSTED_START)
-    assert "Remote PDF useful content" in pdf_output
-    assert "application/pdf" in pdf_output
+    pdf_output = json.loads(pdf_tool.forward("https://example.org/paper.pdf"))
+    assert pdf_output["ok"] is True and pdf_output["untrusted"] is True
+    assert "Remote PDF useful content" in pdf_output["text"]
+    assert pdf_output["content_type"] == "application/pdf"
 
 
 def test_wikipedia_tool(make_settings) -> None:
@@ -132,15 +131,15 @@ def test_wikipedia_tool(make_settings) -> None:
         )
 
     tool = WikipediaSearchTool(settings, transport=httpx.MockTransport(handler))
-    output = tool.forward("synthetic", 2)
-    assert output.startswith(UNTRUSTED_START) and output.count(UNTRUSTED_START) == 1
-    assert "Synthetic Article" in output and "https://en.wikipedia.org/wiki/Synthetic_Article" in output
+    output = json.loads(tool.forward("synthetic", 2))
+    assert output["ok"] is True and output["untrusted"] is True and output["source"] == "wikipedia"
+    assert "Synthetic Article" in output["text"] and "https://en.wikipedia.org/wiki/Synthetic_Article" in output["text"]
 
     empty = WikipediaSearchTool(
         settings, transport=httpx.MockTransport(lambda req: httpx.Response(200, json={"query": {"search": []}}))
     )
-    empty_out = empty.forward("nothing", 2)
-    assert "No results found" in empty_out
+    empty_out = json.loads(empty.forward("nothing", 2))
+    assert empty_out["ok"] is True and "No results found" in empty_out["text"]
 
 
 def test_image_analyzer_uses_configured_endpoint(make_settings, tmp_path) -> None:

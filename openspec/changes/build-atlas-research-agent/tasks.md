@@ -73,4 +73,4 @@
 - [x] 9.3 Reintentar `GET /files/{task_id}` con las 5 tareas con archivo y documentar si el 404 persiste; si persiste, registrar el bloqueo externo y decidir con el usuario antes de la evaluación oficial (REQ-TOOL-04, REQ-API-02).
 - [ ] 9.4 Verificar en el Space desplegado el inicio de sesión OAuth, la configuración del modelo y una pregunta sintética de extremo a extremo (REQ-UI-01, REQ-DEP-03).
 - [x] 9.5 Ejecutar la evaluación completa de las 20 preguntas con el agente real, revisar la tabla de resultados y exportarla; no enviar todavía (REQ-EVAL-01, REQ-EVAL-05).
-- [x] 9.6 Con autorización explícita del usuario, pulsar el envío oficial, registrar la puntuación devuelta y actualizar `docs/EVALUATION.md` con el resultado real (REQ-EVAL-03, REQ-UI-06, REQ-SEC-08). **Resultado: 60.0 % (12/20), 2026-12-15T12:34:17Z.**
+- [x] 9.6 Con autorización explícita del usuario, pulsar el envío oficial, registrar la puntuación devuelta y actualizar `docs/EVALUATION.md` con el resultado real (REQ-EVAL-03, REQ-UI-06, REQ-SEC-08). **Resultado: 70.0 % (14/20), 2026-12-15T15:05:59Z** (primer envío 60.0 % / 12/20 el 2026-12-15T12:34:17Z).

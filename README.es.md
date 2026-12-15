@@ -33,7 +33,7 @@ Solo los Spaces **estáticos** y el flavor gratuito **ZeroGPU (`zero-a10g`)** co
 Consecuencias:
 
 - El código se ejecuta en local, es completamente testeable y el Space está en marcha (verificado de extremo a extremo con una pregunta sintética).
-- **Envío oficial completado (2026-12-15):** la API oficial devolvió **60.0 % (12/20 aciertos)** para el usuario `ajmelper` con el `agent_code` del Space, actualizando la clasificación. Se supera el mínimo del curso del 30 % y se alcanza el objetivo técnico del 60 %. Los resultados locales que se muestran abajo proceden de ejecuciones reales del agente.
+- **Envío oficial completado (2026-12-15):** tras una segunda iteración que recuperó 2 respuestas más, la API oficial devolvió **70.0 % (14/20 aciertos)** para el usuario `ajmelper` con el `agent_code` del Space (frente al 60.0 % / 12/20 del primer envío). Se supera el mínimo del curso del 30 % y el objetivo técnico del 60 %. Los resultados locales que se muestran abajo proceden de ejecuciones reales del agente.
 
 ## Qué es y para qué sirve
 
@@ -42,7 +42,7 @@ Para cada pregunta, el agente interpreta el objetivo y el formato de respuesta r
 Capacidades principales:
 
 - `CodeAgent` autónomo (con `ToolCallingAgent` opcional) usando el prompt evaluado en inglés.
-- Doce herramientas: búsqueda web, visita de páginas, Wikipedia, archivos de tarea, PDF, hojas de cálculo (XLSX/XLS/CSV/TSV), cálculos Python controlados, análisis de imágenes, transcripción de audio, archivos ZIP, validación de respuestas y lectura inerte de texto.
+- Catorce herramientas: búsqueda web, visita de páginas, Wikipedia, archivos de tarea, PDF, hojas de cálculo (XLSX/XLS/CSV/TSV), cálculos Python controlados, análisis de ajedrez, análisis de imágenes, análisis de vídeos públicos de YouTube, transcripción de audio, archivos ZIP, validación de respuestas y lectura inerte de texto.
 - Cliente tipado para la API oficial de evaluación: `GET /questions`, `GET /random-question`, `GET /files/{task_id}` y `POST /submit`.
 - Evaluación completa de 20 preguntas con persistencia atómica por tarea, reanudación tras interrupciones, repeticiones forzadas y exportación JSON/CSV/XLSX.
 - Interfaz Gradio con OAuth de Hugging Face (cuando está disponible), configuración no sensible del modelo, pregunta personalizada, pregunta aleatoria de GAIA, progreso, tabla de resultados, exportación y botón de envío oficial independiente.
@@ -88,6 +88,8 @@ Interfaz Gradio (app.py)
 | `read_archive` | Lista y extrae ZIP de forma segura (sin ZIP Slip, enlaces simbólicos, cifrado ni zip bombs). |
 | `validate_answer` | Validación determinista de restricciones de formato e higiene de la respuesta final. |
 | `read_text_file` | Lectura auxiliar e inerte de archivos de texto/código; los `.py` nunca se ejecutan. |
+| `analyze_video` | Descarga un vídeo público de YouTube (≤5 min, baja resolución) con yt-dlp, muestrea hasta 30 fotogramas en una hoja de contacto y la analiza con el modelo visual. |
+| `chess_analyze` | Valida un FEN con python-chess y, si hay un binario local de Stockfish configurado (`ATLAS_STOCKFISH_PATH`), devuelve la mejor jugada en SAN/UCI. |
 
 ## Stack técnico
 
@@ -184,14 +186,14 @@ Las pruebas usan preguntas sintéticas y dobles locales; la suite automatizada b
 
 Lista completa y valores por defecto: [`.env.example`](.env.example) y [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-## Estado de la evaluación (resultado oficial: 60.0 % — 12/20)
+## Estado de la evaluación (resultado oficial: 70.0 % — 14/20)
 
 - **Fecha:** 2026-12-14 · **Reintentos selectivos:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
 - **Modelo:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; reintentos con `max_steps=30`, lectura de PDF remoto y backend de audio local `faster-whisper:base`).
-- **Resultado:** **16 tareas completadas y 4 fallidas** (techo local **16/20 = 80 %** si todas las completadas fuesen correctas). Fallos: pregunta 2 (vídeo de YouTube, límite de pasos), pregunta 4 (imagen de puzzle de ajedrez, tiempo máximo de 700 s), pregunta 8 (LibreTexts, límite de pasos), pregunta 15 (paper de agencia NASA, límite de pasos).
+- **Resultado:** **18 tareas completadas y 2 fallidas** (techo local **18/20 = 90 %** si todas las completadas fuesen correctas). Fallos: pregunta 4 (imagen de puzzle de ajedrez, timeout) y pregunta 15 (paper de agencia NASA, límite de pasos).
 - **Tareas con archivo:** tras aceptar el propietario las condiciones de acceso del dataset oficial gated `gaia-benchmark/GAIA`, se descargaron solo los 5 archivos de entrada al buzón local ignorado por Git `.atlas/task_files/` (sin parquet, metadatos ni ground truth). Al relanzar con `ATLAS_LOCAL_TASK_FILES_DIR` se resolvieron 4 de las 5 tareas con archivo (2 MP3 con Whisper local, 1 `.py` leído como texto inerte, 1 XLSX); solo la imagen del puzzle de ajedrez agotó el tiempo.
-- **Tokens registrados:** 3 253 213 de entrada / 92 273 de salida en el estado final de las últimas tentativas; 6 270 816 / 166 670 en todos los intentos con datos (la tentativa de imagen agotada por tiempo no informó tokens). Coste de referencia ≈ 1.04 USD a 0.15/0.60 USD por Mtok, sujeto al plan Go.
-- **Puntuación oficial:** **60.0 % — 12/20 aciertos** (enviada el 2026-12-15T12:34:17Z como `ajmelper` con `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; mensaje de la API: `High score updated on leaderboard.`). Supera el mínimo del 30 % y alcanza el objetivo del 60 %; el techo local del 80 % no se alcanzó porque las 4 tareas fallidas se enviaron vacías.
+- **Tokens registrados:** 2 359 757 de entrada / 75 167 de salida en el estado final de las últimas tentativas; 10 525 471 / 252 462 en todos los intentos con datos (la tentativa de imagen agotada por tiempo no informó tokens). Coste de referencia ≈ 1.73 USD a 0.15/0.60 USD por Mtok, sujeto al plan Go.
+- **Puntuación oficial:** **70.0 % — 14/20 aciertos** (segundo envío el 2026-12-15T15:05:59Z como `ajmelper` con `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; mensaje de la API: `High score updated on leaderboard.`). El primer envío obtuvo 60.0 % (12/20); recuperar las preguntas 2 y 8 añadió 2 aciertos. Las 2 tareas aún fallidas (4 y 15) se enviaron vacías.
 - **Calidad:** 146 pruebas en verde, `ruff check` y `mypy` sin errores.
 
 Informe detallado de resultados: [`docs/RESULTS.es.md`](docs/RESULTS.es.md) · [`docs/RESULTS.en.md`](docs/RESULTS.en.md). Más detalles y notas sobre ejecuciones descartadas: [`docs/EVALUATION.md`](docs/EVALUATION.md).

@@ -23,6 +23,11 @@ _TEXT_TYPES = {
     "application/xml",
     "text/xml",
 }
+BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 
 def ddgs_search(query: str, max_results: int) -> list[dict[str, str]]:
@@ -113,7 +118,9 @@ def fetch_webpage(
     resolver: Any = None,
     max_pdf_pages: int = 50,
 ) -> dict[str, Any]:
-    result: FetchResult = safe_get(client, url, max_bytes=max_bytes, timeout=timeout, resolver=resolver)
+    result: FetchResult = safe_get(
+        client, url, max_bytes=max_bytes, timeout=timeout, resolver=resolver, headers=BROWSER_HEADERS
+    )
     if result.status_code >= 400:
         raise ValueError(f"HTTP {result.status_code} al recuperar la página")
     is_pdf = result.content_type == "application/pdf" or result.content.startswith(b"%PDF")

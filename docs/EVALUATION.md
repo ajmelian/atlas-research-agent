@@ -95,20 +95,21 @@ Las pruebas automatizadas usan preguntas sintéticas y dobles; **no** consumen l
 | Fecha | Modelo / proveedor | Puntuación oficial | Aciertos / total | Notas |
 |---|---|---|---|---|
 | 2026-12-15T12:34:17Z | OpenCode Go / `deepseek-v4.1-flash` | **60.0 %** | **12 / 20** | Usuario `ajmelper`; `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main` (Space gratuito `zero-a10g`). Mensaje API: `Score calculated successfully: 12/20 total questions answered correctly (20 valid tasks attempted). High score updated on leaderboard.` Supera el 30 % exigido y alcanza el objetivo del 60 %; no llega a la aspiración del 80 %. |
+| 2026-12-15T15:05:59Z | OpenCode Go / `deepseek-v4.1-flash` + `qwen3.8-flash` | **70.0 %** | **14 / 20** | Segundo envío tras recuperar las preguntas 2 (`analyze_video`) y 8 (cabeceras web); se mantuvieron las 16 respuestas anteriores y las preguntas 4 y 15 se enviaron vacías. Mensaje API: `Score calculated successfully: 14/20 total questions answered correctly (20 valid tasks attempted). High score updated on leaderboard.` Supera el mínimo del 30 % y el objetivo del 60 %; no llega a la aspiración del 80 %. |
 
 ### Ejecución local real (base del envío oficial)
 
 Informe detallado: [`docs/RESULTS.es.md`](RESULTS.es.md) · [`docs/RESULTS.en.md`](RESULTS.en.md).
 
 - **Fecha:** 2026-12-14 · **Reintentos selectivos:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
-- **Modelo:** OpenCode Go / `deepseek-v4.1-flash` (CodeAgent; `max_steps=20` y reintentos con `max_steps=30`; audio local `faster-whisper:base`).
-- **Estado final:** **16 tareas `completed` y 4 `failed`** (techo local 16/20 = 80 %): preguntas 2 (vídeo de YouTube), 4 (imagen de puzzle de ajedrez, timeout 700 s), 8 (LibreTexts) y 15 (paper NASA).
+- **Modelos:** OpenCode Go / `deepseek-v4.1-flash` (principal) y `qwen3.8-flash` (reintentos de texto, visión y vídeo); audio local `faster-whisper:base`.
+- **Estado final:** **18 tareas `completed` y 2 `failed`** (techo local 18/20 = 90 %): preguntas 4 (imagen de puzzle de ajedrez) y 15 (paper NASA). Se recuperaron las preguntas 2 (`analyze_video`, respuesta 3), 8 (`Louvrier`, cabeceras de navegador) y 16 (PDF remoto).
 - **Archivos:** los 5 archivos de entrada oficiales se descargaron de `gaia-benchmark/GAIA` (`2023/validation/<file_name>`) tras aceptar el propietario las condiciones del dataset gated, solo al buzón local `.atlas/task_files/` (ignorado por Git; sin parquet/metadatos/ground truth). Con `ATLAS_LOCAL_TASK_FILES_DIR` se resolvieron 4 de las 5 tareas con archivo.
 - **Audio:** el router de HF devolvió HTTP 402 sin créditos/PRO; se activó el backend local gratuito `faster-whisper:base` (CPU, `int8`). La API sigue disponible como opción.
-- **Consumo registrado:** 3 253 213 tokens de entrada / 92 273 de salida en el estado final de las últimas tentativas; 6 270 816 / 166 670 en todos los intentos con datos. Coste de referencia ≈ 1.04 USD según tarifa 0.15/0.60 por Mtok; sujeto al plan Go y a multiplicadores horarios.
+- **Consumo registrado:** 2 359 757 tokens de entrada / 75 167 de salida en el estado final de las últimas tentativas; 10 525 471 / 252 462 en todos los intentos con datos. Coste de referencia ≈ 1.73 USD según tarifa 0.15/0.60 por Mtok; sujeto al plan Go y a multiplicadores horarios.
 - **Integridad:** 0 URLs de ground truth/repositorios de soluciones en las evidencias del estado final.
-- **Exportaciones más recientes:** `exports/results_20261215T113153Z.{json,csv,xlsx}` dentro del directorio del run.
-- **Envío oficial:** **realizado el 2026-12-15T12:34:17Z** con autorización expresa del propietario; resultado oficial **60.0 % (12/20)**; las 4 tareas fallidas se enviaron vacías.
+- **Exportaciones más recientes:** `exports/results_20261215T142700Z.{json,csv,xlsx}` (y exportaciones posteriores) dentro del directorio del run.
+- **Envío oficial:** **realizado** con autorización expresa del propietario; primer envío 2026-12-15T12:34:17Z (**60.0 %**, 12/20) y segundo envío 2026-12-15T15:05:59Z (**70.0 %**, 14/20). Las 2 tareas aún fallidas (4 y 15) se enviaron vacías.
 
 ### Ejecuciones descartadas
 
@@ -117,7 +118,7 @@ Informe detallado: [`docs/RESULTS.es.md`](RESULTS.es.md) · [`docs/RESULTS.en.md
 
 ### Verificación técnica local
 
-- `pytest`: 146 pruebas en verde (unitarias, integración, contrato, herramientas, normalización, seguridad, conectividad, recuperación y prompt injection), con red real bloqueada y sin consumir la API oficial.
+- `pytest`: 157 pruebas en verde (unitarias, integración, contrato, herramientas, normalización, seguridad, conectividad, recuperación y prompt injection), con red real bloqueada y sin consumir la API oficial.
 - `ruff check` y `mypy`: sin errores.
 - `python app.py`: la interfaz arranca en local; sin sesión HF se omite el `LoginButton` OAuth y el envío oficial queda deshabilitado.
 - Prueba sintética real de modelo: `"What is 17 * 23? Reply with only the number."` → `391`.
