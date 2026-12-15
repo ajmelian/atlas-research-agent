@@ -127,7 +127,7 @@ Gradio UI (app.py)
   chmod 600 .env
   ```
 - **Required token for the model:** `ATLAS_API_KEY` in `.env` must contain an OpenCode Console API key (`oc_sk_...`) from a workspace with an active **OpenCode Go** subscription or balance. Without it the agent cannot call the model.
-- **Optional token for audio transcription:** `HF_TOKEN` (Hugging Face token with Inference Providers permission) or `ATLAS_AUDIO_API_KEY` + `ATLAS_AUDIO_API_BASE` + `ATLAS_AUDIO_MODEL` for any OpenAI-compatible `/audio/transcriptions` provider. Without it, audio tasks fail with an explicit error instead of inventing a transcript.
+- **Audio transcription:** works out of the box on CPU with the local free/open-source `faster-whisper` backend (`ATLAS_AUDIO_BACKEND=local`, model `base`, `int8`; ffmpeg or `imageio-ffmpeg` is used to decode audio). No token is required. Optionally, an OpenAI-compatible `/audio/transcriptions` API can be configured with `ATLAS_AUDIO_BACKEND=openai_compatible` plus `ATLAS_AUDIO_API_KEY` (or `HF_TOKEN`), `ATLAS_AUDIO_API_BASE` and `ATLAS_AUDIO_MODEL`; the Hugging Face router returned HTTP 402 without pre-paid credits/PRO, so the local backend is the default.
 - **No keys required for:** the public GAIA evaluation API (`/questions`, `/random-question`, `/files/{task_id}`), Wikipedia, or the default DuckDuckGo search (`ddgs`).
 - **Optional variables:** `ATLAS_PRICE_INPUT_PER_MTOK` / `ATLAS_PRICE_OUTPUT_PER_MTOK` for cost estimation; `ATLAS_LOCAL_TASK_FILES_DIR` for legitimately obtained pre-staged task input files; model, limits and endpoint overrides (see `.env.example`).
 - **Authentication for the interface / official submission:** `HF_TOKEN` or `hf auth login` enables the local Hugging Face OAuth login button. Official submission additionally needs a public Hugging Face Space `SPACE_ID` (not available in this GitHub-only deployment, so submission is disabled by default).
@@ -167,8 +167,10 @@ Tests use synthetic questions and local doubles; real network sockets are blocke
 | `ATLAS_MAX_QUESTION_TIME_S` | `300` | Per-question budget. |
 | `ATLAS_GAIA_API_URL` | `https://agents-course-unit4-scoring.hf.space` | Official evaluation API. |
 | `ATLAS_RUN_DIR` | `.atlas/runs` | Persistence directory. |
-| `ATLAS_AUDIO_MODEL` | `openai/whisper-large-v3-turbo` | Audio transcription model. |
-| `ATLAS_AUDIO_API_BASE` | `https://router.huggingface.co/v1` | Audio API base URL. |
+| `ATLAS_AUDIO_BACKEND` | `local` | `local` (free CPU faster-whisper), `openai_compatible` or `disabled`. |
+| `ATLAS_AUDIO_LOCAL_MODEL` | `base` | Local faster-whisper model (`tiny`, `base`, `small`, …). |
+| `ATLAS_AUDIO_MODEL` | `openai/whisper-large-v3-turbo` | Model for the optional API backend. |
+| `ATLAS_AUDIO_API_BASE` | `https://router.huggingface.co/v1` | Optional audio API base URL. |
 | `ATLAS_LOCAL_TASK_FILES_DIR` | empty | Optional inbox for legitimate pre-staged task input files. |
 | `ATLAS_PRICE_INPUT_PER_MTOK` / `ATLAS_PRICE_OUTPUT_PER_MTOK` | empty | Optional cost estimation prices. |
 
@@ -176,13 +178,13 @@ Full list and defaults: [`.env.example`](.env.example) and [`docs/DEPLOYMENT.md`
 
 ## Evaluation status (real local run, not official)
 
-- **Run date:** 2026-12-14 · **Selective retry:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
-- **Model:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; retry of failed text tasks with `max_steps=30`).
-- **Outcome:** 12 tasks completed and 8 failed: all 5 file tasks (the official `GET /files/{task_id}` endpoint returned HTTP 404 for every file task) and 3 text tasks that reached the step limit after retry (YouTube video, LibreTexts, NASA award paper).
-- **Local ceiling:** 12/20 = 60 % if all completed answers were correct; the official score is **not submitted / unknown** because the GitHub-only deployment has no Hugging Face Space `SPACE_ID`.
-- **Tokens:** 4,005,045 input / 118,094 output in the final run state; 6,126,480 / 159,626 including all attempts and retries (reference cost ≈ 1.01 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits).
-- **File recovery option:** fetching the 5 input files from the official gated `gaia-benchmark/GAIA` dataset returned HTTP 403 until the account accepts its access terms; once downloaded into `ATLAS_LOCAL_TASK_FILES_DIR` (input files only, never answers), those 5 tasks can be rerun.
-- **Quality gates:** 145 tests passing, `ruff check` and `mypy` clean.
+- **Run date:** 2026-12-14 · **Selective retries:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
+- **Model:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; retries with `max_steps=30`, remote PDF reading, local `faster-whisper:base` audio backend).
+- **Outcome:** **16 tasks completed and 4 failed** (local ceiling **16/20 = 80 %** if all completed answers were correct). Failures: question 2 (YouTube video, step limit), question 4 (chess-puzzle image, 700 s timeout), question 8 (LibreTexts, step limit), question 15 (NASA award paper, step limit).
+- **File tasks:** after the owner accepted the access terms of the official gated `gaia-benchmark/GAIA` dataset, only the 5 input files were downloaded to the git-ignored local inbox `.atlas/task_files/` (no parquet/metadata/ground truth). Re-running with `ATLAS_LOCAL_TASK_FILES_DIR` solved 4 of 5 file tasks (2 MP3 with local Whisper, 1 `.py` read as inert text, 1 XLSX); only the chess-puzzle image timed out.
+- **Tokens recorded:** 3,253,213 input / 92,273 output in the final state of the last attempts; 6,270,816 / 166,670 across all attempts with data (the timed-out image attempt reported no tokens). Reference cost ≈ 1.04 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits.
+- **Official score:** **not submitted / unknown** because the GitHub-only deployment has no Hugging Face Space `SPACE_ID`.
+- **Quality gates:** 146 tests passing, `ruff check` and `mypy` clean.
 
 Detailed results report: [`docs/RESULTS.en.md`](docs/RESULTS.en.md) · [`docs/RESULTS.es.md`](docs/RESULTS.es.md). More details and discarded-run notes: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 

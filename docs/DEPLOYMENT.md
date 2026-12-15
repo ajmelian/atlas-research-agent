@@ -46,10 +46,11 @@ Todas las variables están documentadas en `.env.example` (sin valores reales). 
 | `ATLAS_AUTHORIZED_IMPORTS` | `math,statistics,re,json,datetime,collections,itertools,unicodedata` | Importaciones permitidas para `CodeAgent` |
 | `ATLAS_RECOVERY_ENABLED` | `true` | Un intento de recuperación tras fallo de validación |
 | `ATLAS_VISION_MODEL` / `ATLAS_VISION_API_BASE` / `ATLAS_VISION_API_KEY` | vacío | Override del modelo multimodal; por defecto reutiliza el modelo principal, que acepta imagen |
-| `ATLAS_AUDIO_BACKEND` | `openai_compatible` | `openai_compatible` o `disabled` |
+| `ATLAS_AUDIO_BACKEND` | `local` | `local` (faster-whisper CPU, gratuito), `openai_compatible` o `disabled` |
+| `ATLAS_AUDIO_LOCAL_MODEL` / `ATLAS_AUDIO_LOCAL_DEVICE` / `ATLAS_AUDIO_LOCAL_COMPUTE_TYPE` | `base` / `cpu` / `int8` | Modelo local de transcripción y precisión |
 | `ATLAS_AUDIO_API_BASE` | `https://router.huggingface.co/v1` | Endpoint `/audio/transcriptions` |
 | `ATLAS_AUDIO_MODEL` | `openai/whisper-large-v3-turbo` | Modelo de transcripción |
-| `ATLAS_AUDIO_API_KEY` | vacío (respaldo `HF_TOKEN`) | Secreto del backend de audio |
+| `ATLAS_AUDIO_API_KEY` | vacío (respaldo `HF_TOKEN`) | Secreto opcional del backend de audio por API |
 | `ATLAS_AUDIO_LANGUAGE` | vacío | Idioma opcional para la transcripción |
 | `ATLAS_GAIA_API_URL` | `https://agents-course-unit4-scoring.hf.space` | URL base de la API oficial |
 | `ATLAS_GAIA_TIMEOUT_S` / `ATLAS_GAIA_MAX_RETRIES` | `30` / `2` | Timeout y reintentos de la API |
@@ -108,7 +109,8 @@ hf_oauth_expiration_minutes: 480
 - **Persistencia:** el disco del Space es efímero y se reinicia al reconstruir; las ejecuciones se guardan en `ATLAS_RUN_DIR` para reanudar dentro de la misma instancia. Exportar los resultados antes de reconstruir.
 - **Tiempo de ejecución:** 20 preguntas con varios pasos pueden tardar decenas de minutos. Usar la cola de Gradio con concurrencia 1, progreso incremental y reanudación. Si el Space se durmiera o reiniciara, relanzar y pulsar Reanudar.
 - **Rate limits:** si el proveedor devuelve 429, bajar `ATLAS_REQUESTS_PER_MINUTE` y `ATLAS_MAX_TOKENS`; los reintentos son acotados.
-- **Endpoint de archivos:** el 2026-12-14, tras la implementación, `GET /files/{task_id}` sigue devolviendo 404 para las 5 tareas con archivo. La herramienta devuelve error estructurado `file_not_found` y el agente puede continuar; si se dispone de archivos de entrada legítimos, colocarlos como `<task_id>__<file_name>` en `ATLAS_LOCAL_TASK_FILES_DIR` (nunca ground truth) o esperar la corrección del endpoint. Documentarlo antes de enviar.
+- **Endpoint de archivos:** `GET /files/{task_id}` devuelve 404 para las 5 tareas con archivo. El propietario aceptó las condiciones del dataset gated `gaia-benchmark/GAIA` y se descargaron solo los 5 archivos de entrada oficiales (`2023/validation/<file_name>`) al buzón local `.atlas/task_files/` (ignorado por Git; nunca se suben ni se incluye ground truth). Con `ATLAS_LOCAL_TASK_FILES_DIR` apuntando a ese directorio, `download_task_file` usa el archivo local como fallback si la API devuelve 404. En el run local esto permitió resolver 4 de las 5 tareas con archivo.
+- **Audio:** el router de HF devolvió HTTP 402 sin créditos/PRO; por defecto se usa `faster-whisper` local en CPU (`base`, `int8`) con ffmpeg/`imageio-ffmpeg`. La API OpenAI-compatible queda como opción configurable.
 - **Costes:** no se contrata infraestructura de pago. El uso del modelo puede tener coste según el proveedor; se muestra la estimación cuando hay tokens y precios configurados. Cualquier gasto requiere autorización expresa.
 
 ## 6. Verificación previa al envío

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 from PIL import Image
@@ -179,8 +180,35 @@ def test_image_analyzer_without_credentials_returns_explicit_error(make_settings
     assert result["ok"] is False and result["error_type"] == "multimodal_error"
 
 
+def test_audio_transcriber_local_backend(make_settings, tmp_path, monkeypatch) -> None:
+    from atlas import multimodal
+
+    class FakeSegment:
+        def __init__(self, text: str) -> None:
+            self.text = text
+
+    class FakeModel:
+        def transcribe(self, audio, language=None, beam_size=1):
+            assert len(audio) == 16000
+            assert language is None
+            return iter([FakeSegment(" hello "), FakeSegment("world ")]), SimpleNamespace(language="en")
+
+    monkeypatch.setattr(multimodal, "_load_whisper_model", lambda *args, **kwargs: FakeModel())
+    monkeypatch.setattr(multimodal, "_decode_audio_ffmpeg", lambda path: [0.0] * 16000)
+    settings = make_settings()
+    assert settings.audio_backend == "local"
+    ctx = _ctx(tmp_path)
+    (ctx.workspace / "clip.mp3").write_bytes(b"ID3fake-audio-bytes")
+    tool = AudioTranscriberTool(settings, ctx)
+    result = json.loads(tool.forward("clip.mp3", ""))
+    assert result["ok"] is True
+    assert result["text"] == "hello world"
+    assert result["backend"] == "local"
+    assert result["model"] == "faster-whisper:base"
+
+
 def test_audio_transcriber_api_backend(make_settings, tmp_path) -> None:
-    settings = make_settings(ATLAS_AUDIO_API_KEY="audio-key")
+    settings = make_settings(ATLAS_AUDIO_BACKEND="openai_compatible", ATLAS_AUDIO_API_KEY="audio-key")
     ctx = _ctx(tmp_path)
     (ctx.workspace / "clip.mp3").write_bytes(b"ID3fake-audio-bytes")
     captured: dict = {}
@@ -204,6 +232,10 @@ def test_audio_transcriber_api_backend(make_settings, tmp_path) -> None:
     error = json.loads(tool.forward("clip.txt", ""))
     assert error["ok"] is False and error["error_type"] == "unsupported_format"
 
-    no_key = AudioTranscriberTool(make_settings(ATLAS_AUDIO_API_KEY=""), ctx)
+    no_key = AudioTranscriberTool(make_settings(ATLAS_AUDIO_BACKEND="openai_compatible", ATLAS_AUDIO_API_KEY=""), ctx)
     missing = json.loads(no_key.forward("clip.mp3", ""))
     assert missing["ok"] is False and missing["error_type"] == "audio_error"
+
+    disabled = AudioTranscriberTool(make_settings(ATLAS_AUDIO_BACKEND="disabled"), ctx)
+    disabled_result = json.loads(disabled.forward("clip.mp3", ""))
+    assert disabled_result["ok"] is False and disabled_result["error_type"] == "audio_error"

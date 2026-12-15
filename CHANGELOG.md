@@ -34,26 +34,32 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Integridad académica: nueva política `atlas.security.integrity` y prompt reforzado que bloquean búsquedas con `task_id`/UUIDs, frases de respuestas y URLs de ground truth/repositorios de soluciones.
 - `max_steps` por defecto aumentado de 12 a 20.
 
+### Added
+
+- Backend de audio local gratuito por defecto con `faster-whisper` (CPU, `int8`, modelo `base`) y decodificación vía ffmpeg/`imageio-ffmpeg`; la API OpenAI-compatible `/audio/transcriptions` sigue siendo opcional (el router de HF devolvió HTTP 402 sin créditos/PRO).
+- Buzón local `.atlas/task_files/` (ignorado por Git) con los 5 archivos de entrada oficiales descargados de `gaia-benchmark/GAIA` tras aceptar el propietario las condiciones del dataset gated; sin parquet, metadatos ni ground truth.
+- Reintento de las 5 tareas con archivo usando `ATLAS_LOCAL_TASK_FILES_DIR`: 4 completadas (2 audio, 1 `.py` inerte, 1 XLSX) y 1 fallida (imagen de puzzle de ajedrez, timeout de 700 s).
+- 146 pruebas en verde (nueva prueba del backend local de audio y del filtrado de resultados).
+
 ### Changed
 
 - `visit_webpage` extrae texto de PDF remotos (`application/pdf`) usando PyMuPDF, con los mismos límites de tamaño/tiempo; `ATLAS_MAX_WEB_MB` pasa a 8 por defecto.
 - `web_search` filtra resultados de búsqueda que apunten a repositorios/datasets de respuestas o que contengan el `task_id` en título, URL o fragmento.
-- Reintento selectivo de las 6 tareas de texto fallidas con `max_steps=30`: 3 recuperadas; estado final 12 completadas / 8 fallidas (techo local 60 %).
-- Pruebas: 145 en verde (nueva prueba de filtrado de resultados y lectura de PDF remoto).
+- Reintento selectivo de las 6 tareas de texto fallidas con `max_steps=30`: 3 recuperadas.
+- Estado final del run: **16 completadas / 4 fallidas** (techo local 80 %): fallan las preguntas 2 (YouTube), 4 (imagen de ajedrez), 8 (LibreTexts) y 15 (paper NASA).
 
 ### Verified
 
-- `pytest` (145 pruebas), `ruff check` y `mypy` en verde en local.
+- `pytest` (146 pruebas), `ruff check` y `mypy` en verde en local.
 - `python app.py` arranca en local (OAuth omitido sin sesión HF; en Space se activa con `hf_oauth: true`).
 - Prueba real con OpenCode Go / `deepseek-v4.1-flash`: pregunta sintética `17 * 23` → `391`.
-- Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 12 completadas, 8 fallidas (5 con archivo por 404 del endpoint + 3 de texto tras reintento), 0 evidencias de ground truth en el estado final; exportada a JSON/CSV/XLSX. No enviada a la API oficial.
+- Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 16 completadas, 4 fallidas, 0 evidencias de ground truth en el estado final; exportada a JSON/CSV/XLSX. No enviada a la API oficial.
 - `GET /files/{task_id}` sigue devolviendo 404 para las 5 tareas con archivo (re-verificado el 2026-12-14).
-- Descarga de los 5 archivos de entrada desde `gaia-benchmark/GAIA` (solo archivos de `2023/validation/`): HTTP 403 por dataset gated; requiere aceptar condiciones en Hugging Face. No se accedió a ground truth.
+- Descarga de los 5 archivos de entrada desde `gaia-benchmark/GAIA` (solo archivos de `2023/validation/`) tras aceptar el propietario las condiciones del dataset gated. No se accedió a ground truth; los archivos quedan en `.atlas/task_files/` (ignorado por Git).
 - Intento de crear el Space Gradio `ajmelper/ATLAS-Research-Agent`: HTTP 402 (HF exige PRO para Gradio/Docker en `cpu-basic`); no se contrató nada.
 
 ### Known issues / pending
 
 - Envío oficial pendiente: requiere un Space público (HF PRO) como `agent_code`; `SPACE_ID` no disponible en local.
 - `GET /files/{task_id}` devuelve 404 en la verificación; ver propuestas en `docs/PHASE1_RESEARCH.md`.
-- 3 tareas de texto (vídeo de YouTube, LibreTexts, paper NASA) siguen fallando tras reintento con 30 pasos.
-- Los 5 archivos de entrada requieren aceptar las condiciones del dataset gated `gaia-benchmark/GAIA` para usar `ATLAS_LOCAL_TASK_FILES_DIR`.
+- 4 tareas siguen fallando: pregunta 2 (vídeo de YouTube), pregunta 4 (imagen de puzzle de ajedrez, timeout 700 s), pregunta 8 (LibreTexts) y pregunta 15 (paper NASA).

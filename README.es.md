@@ -127,7 +127,7 @@ Interfaz Gradio (app.py)
   chmod 600 .env
   ```
 - **Token obligatorio para el modelo:** `ATLAS_API_KEY` en `.env` debe contener una API key de OpenCode Console (`oc_sk_...`) de un workspace con suscripción **OpenCode Go** activa o saldo. Sin ella el agente no puede llamar al modelo.
-- **Token opcional para transcripción de audio:** `HF_TOKEN` (token de Hugging Face con permiso de Inference Providers) o `ATLAS_AUDIO_API_KEY` + `ATLAS_AUDIO_API_BASE` + `ATLAS_AUDIO_MODEL` para cualquier proveedor compatible con OpenAI `/audio/transcriptions`. Sin él, las tareas de audio fallan con un error explícito en lugar de inventar una transcripción.
+- **Transcripción de audio:** funciona directamente en CPU con el backend local gratuito y open source `faster-whisper` (`ATLAS_AUDIO_BACKEND=local`, modelo `base`, `int8`; se usa ffmpeg o `imageio-ffmpeg` para decodificar el audio). No requiere token. Opcionalmente puede configurarse una API `/audio/transcriptions` compatible con OpenAI con `ATLAS_AUDIO_BACKEND=openai_compatible` más `ATLAS_AUDIO_API_KEY` (o `HF_TOKEN`), `ATLAS_AUDIO_API_BASE` y `ATLAS_AUDIO_MODEL`; el router de Hugging Face devolvió HTTP 402 sin créditos pre-pagados/PRO, por lo que el backend local es el valor por defecto.
 - **Sin claves necesarias para:** la API pública de evaluación de GAIA (`/questions`, `/random-question`, `/files/{task_id}`), Wikipedia o la búsqueda por defecto en DuckDuckGo (`ddgs`).
 - **Variables opcionales:** `ATLAS_PRICE_INPUT_PER_MTOK` / `ATLAS_PRICE_OUTPUT_PER_MTOK` para estimar costes; `ATLAS_LOCAL_TASK_FILES_DIR` para archivos de entrada pre-cargados de procedencia legítima; overrides de modelo, límites y endpoint (ver `.env.example`).
 - **Autenticación para la interfaz / envío oficial:** `HF_TOKEN` o `hf auth login` activa el botón de login OAuth de Hugging Face en local. El envío oficial requiere además un Space público de Hugging Face (`SPACE_ID`), no disponible en este despliegue solo con GitHub, por lo que el envío está deshabilitado por defecto.
@@ -167,8 +167,10 @@ Las pruebas usan preguntas sintéticas y dobles locales; la suite automatizada b
 | `ATLAS_MAX_QUESTION_TIME_S` | `300` | Presupuesto de tiempo por pregunta. |
 | `ATLAS_GAIA_API_URL` | `https://agents-course-unit4-scoring.hf.space` | API oficial de evaluación. |
 | `ATLAS_RUN_DIR` | `.atlas/runs` | Directorio de persistencia. |
-| `ATLAS_AUDIO_MODEL` | `openai/whisper-large-v3-turbo` | Modelo de transcripción de audio. |
-| `ATLAS_AUDIO_API_BASE` | `https://router.huggingface.co/v1` | URL base de la API de audio. |
+| `ATLAS_AUDIO_BACKEND` | `local` | `local` (faster-whisper en CPU, gratuito), `openai_compatible` o `disabled`. |
+| `ATLAS_AUDIO_LOCAL_MODEL` | `base` | Modelo local de faster-whisper (`tiny`, `base`, `small`, …). |
+| `ATLAS_AUDIO_MODEL` | `openai/whisper-large-v3-turbo` | Modelo del backend opcional por API. |
+| `ATLAS_AUDIO_API_BASE` | `https://router.huggingface.co/v1` | URL base opcional de la API de audio. |
 | `ATLAS_LOCAL_TASK_FILES_DIR` | vacío | Buzón opcional de archivos de entrada legítimos. |
 | `ATLAS_PRICE_INPUT_PER_MTOK` / `ATLAS_PRICE_OUTPUT_PER_MTOK` | vacío | Precios opcionales para estimar costes. |
 
@@ -176,13 +178,13 @@ Lista completa y valores por defecto: [`.env.example`](.env.example) y [`docs/DE
 
 ## Estado de la evaluación (ejecución local real, no oficial)
 
-- **Fecha:** 2026-12-14 · **Reintento selectivo:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
-- **Modelo:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; reintento de las tareas de texto fallidas con `max_steps=30`).
-- **Resultado:** 12 tareas completadas y 8 fallidas: las 5 tareas con archivo (el endpoint oficial `GET /files/{task_id}` devolvió HTTP 404 en todas) y 3 tareas de texto que agotaron el límite de pasos tras el reintento (vídeo de YouTube, LibreTexts, paper con agencia NASA).
-- **Techo local:** 12/20 = 60 % si todas las completadas fuesen correctas; la puntuación oficial **no se ha enviado / es desconocida** porque el despliegue solo con GitHub no tiene `SPACE_ID` de Hugging Face.
-- **Tokens:** 4 005 045 de entrada / 118 094 de salida en el estado final; 6 126 480 / 159 626 incluyendo todos los intentos y reintentos (coste de referencia ≈ 1.01 USD a 0.15/0.60 USD por Mtok, sujeto al plan Go).
-- **Opción de recuperación de archivos:** descargar los 5 archivos de entrada del dataset oficial gated `gaia-benchmark/GAIA` devolvió HTTP 403 hasta que la cuenta acepte sus condiciones de acceso; una vez descargados en `ATLAS_LOCAL_TASK_FILES_DIR` (solo archivos de entrada, nunca respuestas), esas 5 tareas pueden relanzarse.
-- **Calidad:** 145 pruebas en verde, `ruff check` y `mypy` sin errores.
+- **Fecha:** 2026-12-14 · **Reintentos selectivos:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
+- **Modelo:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; reintentos con `max_steps=30`, lectura de PDF remoto y backend de audio local `faster-whisper:base`).
+- **Resultado:** **16 tareas completadas y 4 fallidas** (techo local **16/20 = 80 %** si todas las completadas fuesen correctas). Fallos: pregunta 2 (vídeo de YouTube, límite de pasos), pregunta 4 (imagen de puzzle de ajedrez, tiempo máximo de 700 s), pregunta 8 (LibreTexts, límite de pasos), pregunta 15 (paper de agencia NASA, límite de pasos).
+- **Tareas con archivo:** tras aceptar el propietario las condiciones de acceso del dataset oficial gated `gaia-benchmark/GAIA`, se descargaron solo los 5 archivos de entrada al buzón local ignorado por Git `.atlas/task_files/` (sin parquet, metadatos ni ground truth). Al relanzar con `ATLAS_LOCAL_TASK_FILES_DIR` se resolvieron 4 de las 5 tareas con archivo (2 MP3 con Whisper local, 1 `.py` leído como texto inerte, 1 XLSX); solo la imagen del puzzle de ajedrez agotó el tiempo.
+- **Tokens registrados:** 3 253 213 de entrada / 92 273 de salida en el estado final de las últimas tentativas; 6 270 816 / 166 670 en todos los intentos con datos (la tentativa de imagen agotada por tiempo no informó tokens). Coste de referencia ≈ 1.04 USD a 0.15/0.60 USD por Mtok, sujeto al plan Go.
+- **Puntuación oficial:** **no enviada / desconocida** porque el despliegue solo con GitHub no tiene `SPACE_ID` de Hugging Face.
+- **Calidad:** 146 pruebas en verde, `ruff check` y `mypy` sin errores.
 
 Informe detallado de resultados: [`docs/RESULTS.es.md`](docs/RESULTS.es.md) · [`docs/RESULTS.en.md`](docs/RESULTS.en.md). Más detalles y notas sobre ejecuciones descartadas: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 

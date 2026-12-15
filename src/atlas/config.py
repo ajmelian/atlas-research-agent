@@ -124,11 +124,14 @@ class Settings:
     vision_api_base: str | None = None
     vision_api_key: str | None = None
     # Audio
-    audio_backend: str = "openai_compatible"
+    audio_backend: str = "local"
     audio_api_base: str = DEFAULT_AUDIO_BASE
     audio_model: str = DEFAULT_AUDIO_MODEL
     audio_api_key: str | None = None
     audio_language: str | None = None
+    audio_local_model: str = "base"
+    audio_local_device: str = "cpu"
+    audio_local_compute_type: str = "int8"
     # GAIA API
     gaia_api_url: str = DEFAULT_GAIA_API_URL
     gaia_timeout_s: float = 30.0
@@ -238,11 +241,14 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         vision_model=_get(source, "ATLAS_VISION_MODEL"),
         vision_api_base=_get(source, "ATLAS_VISION_API_BASE"),
         vision_api_key=_get(source, "ATLAS_VISION_API_KEY"),
-        audio_backend=(_get(source, "ATLAS_AUDIO_BACKEND", "openai_compatible") or "openai_compatible").lower(),
+        audio_backend=(_get(source, "ATLAS_AUDIO_BACKEND", "local") or "local").lower(),
         audio_api_base=_get(source, "ATLAS_AUDIO_API_BASE", DEFAULT_AUDIO_BASE) or DEFAULT_AUDIO_BASE,
         audio_model=_get(source, "ATLAS_AUDIO_MODEL", DEFAULT_AUDIO_MODEL) or DEFAULT_AUDIO_MODEL,
         audio_api_key=_get(source, "ATLAS_AUDIO_API_KEY") or _get(source, "HF_TOKEN"),
         audio_language=_get(source, "ATLAS_AUDIO_LANGUAGE"),
+        audio_local_model=_get(source, "ATLAS_AUDIO_LOCAL_MODEL", "base") or "base",
+        audio_local_device=_get(source, "ATLAS_AUDIO_LOCAL_DEVICE", "cpu") or "cpu",
+        audio_local_compute_type=_get(source, "ATLAS_AUDIO_LOCAL_COMPUTE_TYPE", "int8") or "int8",
         gaia_api_url=_get(source, "ATLAS_GAIA_API_URL", DEFAULT_GAIA_API_URL) or DEFAULT_GAIA_API_URL,
         gaia_timeout_s=_float(source, "ATLAS_GAIA_TIMEOUT_S", 30.0, minimum=1.0, maximum=600.0) or 30.0,
         gaia_max_retries=_int(source, "ATLAS_GAIA_MAX_RETRIES", 2, minimum=0, maximum=10),
@@ -269,8 +275,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         log_level=(_get(source, "ATLAS_LOG_LEVEL", "INFO") or "INFO").upper(),
         otel_enabled=_bool(source, "ATLAS_OTEL_ENABLED", False),
     )
-    if settings.audio_backend not in {"openai_compatible", "disabled"}:
-        raise ConfigError("ATLAS_AUDIO_BACKEND debe ser 'openai_compatible' o 'disabled'")
+    if settings.audio_backend not in {"local", "openai_compatible", "disabled"}:
+        raise ConfigError("ATLAS_AUDIO_BACKEND debe ser 'local', 'openai_compatible' o 'disabled'")
     if settings.price_input_per_mtok is not None and settings.price_output_per_mtok is None:
         raise ConfigError("ATLAS_PRICE_OUTPUT_PER_MTOK es obligatorio si se configura ATLAS_PRICE_INPUT_PER_MTOK")
     if settings.price_output_per_mtok is not None and settings.price_input_per_mtok is None:
@@ -353,7 +359,7 @@ def redacted_summary(settings: Settings) -> dict[str, Any]:
         "run_dir": str(settings.run_dir),
         "vision_model": settings.vision_model or settings.model_id,
         "audio_backend": settings.audio_backend,
-        "audio_model": settings.audio_model,
+        "audio_model": settings.audio_model if settings.audio_backend == "openai_compatible" else f"faster-whisper:{settings.audio_local_model}",
         "audio_key_configured": bool(settings.audio_api_key),
         "price_configured": settings.price_input_per_mtok is not None and settings.price_output_per_mtok is not None,
         "otel_enabled": settings.otel_enabled,
