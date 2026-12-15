@@ -55,7 +55,7 @@ Todas las variables están documentadas en `.env.example` (sin valores reales). 
 | `ATLAS_GAIA_TIMEOUT_S` / `ATLAS_GAIA_MAX_RETRIES` | `30` / `2` | Timeout y reintentos de la API |
 | `ATLAS_RUN_DIR` | `.atlas/runs` | Directorio de persistencia de ejecuciones |
 | `ATLAS_MAX_DOWNLOAD_MB` | `20` | Tamaño máximo de descarga de archivos de tarea |
-| `ATLAS_MAX_WEB_MB` / `ATLAS_MAX_WEB_CHARS` | `2` / `20000` | Límites de visita de páginas |
+| `ATLAS_MAX_WEB_MB` / `ATLAS_MAX_WEB_CHARS` | `8` / `20000` | Límites de visita de páginas y PDF remotos |
 | `ATLAS_MAX_PDF_PAGES` / `ATLAS_MAX_PDF_CHARS` | `50` / `100000` | Límites del lector PDF |
 | `ATLAS_MAX_SHEET_ROWS` / `ATLAS_MAX_SHEET_COLS` | `50000` / `200` | Límites de hojas de cálculo |
 | `ATLAS_MAX_ZIP_ENTRIES` / `ATLAS_MAX_ZIP_UNCOMPRESSED_MB` / `ATLAS_MAX_ZIP_RATIO` | `100` / `50` / `100` | Límites anti zip bomb |

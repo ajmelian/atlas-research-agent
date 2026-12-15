@@ -34,17 +34,26 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Integridad académica: nueva política `atlas.security.integrity` y prompt reforzado que bloquean búsquedas con `task_id`/UUIDs, frases de respuestas y URLs de ground truth/repositorios de soluciones.
 - `max_steps` por defecto aumentado de 12 a 20.
 
+### Changed
+
+- `visit_webpage` extrae texto de PDF remotos (`application/pdf`) usando PyMuPDF, con los mismos límites de tamaño/tiempo; `ATLAS_MAX_WEB_MB` pasa a 8 por defecto.
+- `web_search` filtra resultados de búsqueda que apunten a repositorios/datasets de respuestas o que contengan el `task_id` en título, URL o fragmento.
+- Reintento selectivo de las 6 tareas de texto fallidas con `max_steps=30`: 3 recuperadas; estado final 12 completadas / 8 fallidas (techo local 60 %).
+- Pruebas: 145 en verde (nueva prueba de filtrado de resultados y lectura de PDF remoto).
+
 ### Verified
 
-- `pytest` (125 pruebas), `ruff check` y `mypy` en verde en local.
+- `pytest` (145 pruebas), `ruff check` y `mypy` en verde en local.
 - `python app.py` arranca en local (OAuth omitido sin sesión HF; en Space se activa con `hf_oauth: true`).
 - Prueba real con OpenCode Go / `deepseek-v4.1-flash`: pregunta sintética `17 * 23` → `391`.
-- Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 9 completadas, 11 fallidas (5 con archivo por 404 del endpoint + 6 por límite de pasos), 0 evidencias de ground truth; exportada a JSON/CSV/XLSX. No enviada a la API oficial.
+- Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 12 completadas, 8 fallidas (5 con archivo por 404 del endpoint + 3 de texto tras reintento), 0 evidencias de ground truth en el estado final; exportada a JSON/CSV/XLSX. No enviada a la API oficial.
 - `GET /files/{task_id}` sigue devolviendo 404 para las 5 tareas con archivo (re-verificado el 2026-12-14).
+- Descarga de los 5 archivos de entrada desde `gaia-benchmark/GAIA` (solo archivos de `2023/validation/`): HTTP 403 por dataset gated; requiere aceptar condiciones en Hugging Face. No se accedió a ground truth.
 - Intento de crear el Space Gradio `ajmelper/ATLAS-Research-Agent`: HTTP 402 (HF exige PRO para Gradio/Docker en `cpu-basic`); no se contrató nada.
 
 ### Known issues / pending
 
 - Envío oficial pendiente: requiere un Space público (HF PRO) como `agent_code`; `SPACE_ID` no disponible en local.
 - `GET /files/{task_id}` devuelve 404 en la verificación; ver propuestas en `docs/PHASE1_RESEARCH.md`.
-- 6 tareas de texto agotaron los 20 pasos en la ejecución local; posible margen de mejora con ajustes de agente/modelo.
+- 3 tareas de texto (vídeo de YouTube, LibreTexts, paper NASA) siguen fallando tras reintento con 30 pasos.
+- Los 5 archivos de entrada requieren aceptar las condiciones del dataset gated `gaia-benchmark/GAIA` para usar `ATLAS_LOCAL_TASK_FILES_DIR`.

@@ -136,7 +136,7 @@ class Settings:
     # Persistence and limits
     run_dir: Path = Path(".atlas/runs")
     max_download_mb: int = 20
-    max_web_mb: int = 2
+    max_web_mb: int = 8
     max_web_chars: int = 20000
     max_pdf_pages: int = 50
     max_pdf_chars: int = 100000
@@ -248,7 +248,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         gaia_max_retries=_int(source, "ATLAS_GAIA_MAX_RETRIES", 2, minimum=0, maximum=10),
         run_dir=Path(run_dir_raw),
         max_download_mb=_int(source, "ATLAS_MAX_DOWNLOAD_MB", 20, minimum=1, maximum=500),
-        max_web_mb=_int(source, "ATLAS_MAX_WEB_MB", 2, minimum=1, maximum=100),
+        max_web_mb=_int(source, "ATLAS_MAX_WEB_MB", 8, minimum=1, maximum=100),
         max_web_chars=_int(source, "ATLAS_MAX_WEB_CHARS", 20000, minimum=100, maximum=2_000_000),
         max_pdf_pages=_int(source, "ATLAS_MAX_PDF_PAGES", 50, minimum=1, maximum=2000),
         max_pdf_chars=_int(source, "ATLAS_MAX_PDF_CHARS", 100000, minimum=100, maximum=5_000_000),

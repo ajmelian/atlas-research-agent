@@ -89,3 +89,22 @@ def test_web_tools_enforce_integrity_policy(make_settings) -> None:
     )
     wiki_denied = json.loads(wiki.forward("ground truth gaia answers"))
     assert wiki_denied["ok"] is False and wiki_denied["error_type"] == "integrity_policy"
+
+
+def test_search_results_pointing_to_answer_sources_are_filtered(make_settings) -> None:
+    settings = make_settings()
+    tool = WebSearchTool(
+        settings,
+        task_id="task-secret",
+        search_fn=lambda q, n: [
+            {"title": "legit", "url": "https://en.wikipedia.org/wiki/Bird", "snippet": "birds"},
+            {"title": "answer", "url": "https://github.com/x/expected_answer.txt", "snippet": "answer"},
+            {"title": "task task-secret", "url": "https://example.org/page", "snippet": "contains task id"},
+            {"title": "dataset", "url": "https://huggingface.co/datasets/gaia-benchmark/GAIA", "snippet": "gaia"},
+        ],
+    )
+    output = tool.forward("legitimate query", 10)
+    assert "https://en.wikipedia.org/wiki/Bird" in output
+    assert "expected_answer" not in output
+    assert "task-secret" not in output
+    assert "gaia-benchmark/GAIA" not in output

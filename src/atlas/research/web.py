@@ -74,6 +74,35 @@ def extract_readable_text(html: str, *, max_chars: int = 20000) -> tuple[str, st
     return title, text[:max_chars], truncated
 
 
+def _extract_pdf_text(content: bytes, *, max_chars: int, max_pages: int) -> tuple[str, str, bool]:
+    """Extract text from in-memory PDF bytes using PyMuPDF."""
+
+    import fitz
+
+    document = fitz.open(stream=content, filetype="pdf")
+    try:
+        if document.needs_pass:
+            raise ValueError("El PDF está protegido con contraseña")
+        metadata = {str(k): str(v) for k, v in (document.metadata or {}).items() if v}
+        title = metadata.get("title", "")
+        total = min(document.page_count, max_pages)
+        chunks: list[str] = []
+        length = 0
+        truncated = document.page_count > max_pages
+        for page_index in range(total):
+            page_text = document.load_page(page_index).get_text("text").strip()
+            block = f"--- Page {page_index + 1} ---\n{page_text}"
+            if length + len(block) > max_chars:
+                chunks.append(block[: max(0, max_chars - length)])
+                truncated = True
+                break
+            chunks.append(block)
+            length += len(block)
+        return title, "\n\n".join(chunks), truncated
+    finally:
+        document.close()
+
+
 def fetch_webpage(
     client: httpx.Client,
     url: str,
@@ -82,10 +111,24 @@ def fetch_webpage(
     max_chars: int,
     timeout: float = 15.0,
     resolver: Any = None,
+    max_pdf_pages: int = 50,
 ) -> dict[str, Any]:
     result: FetchResult = safe_get(client, url, max_bytes=max_bytes, timeout=timeout, resolver=resolver)
     if result.status_code >= 400:
         raise ValueError(f"HTTP {result.status_code} al recuperar la página")
+    is_pdf = result.content_type == "application/pdf" or result.content.startswith(b"%PDF")
+    if is_pdf:
+        try:
+            title, text, truncated_pdf = _extract_pdf_text(result.content, max_chars=max_chars, max_pages=max_pdf_pages)
+        except Exception as exc:
+            raise ValueError(f"No se pudo extraer texto del PDF: {exc}") from exc
+        return {
+            "url": result.url,
+            "title": title,
+            "text": text,
+            "truncated": truncated_pdf or result.truncated,
+            "content_type": "application/pdf",
+        }
     if result.content_type and result.content_type not in _TEXT_TYPES:
         raise ValueError(f"Tipo de contenido no soportado para extracción de texto: {result.content_type}")
     if result.content_type in {"application/json", "application/xml", "text/xml", "text/plain", "text/markdown"}:

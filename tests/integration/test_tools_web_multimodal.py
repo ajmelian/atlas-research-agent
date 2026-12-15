@@ -72,12 +72,41 @@ def test_visit_webpage_extracts_text_delimiters_and_blocks_ssrf(make_settings) -
     binary_tool = VisitWebpageTool(
         settings,
         transport=httpx.MockTransport(
-            lambda req: httpx.Response(200, content=b"%PDF", headers={"content-type": "application/pdf"})
+            lambda req: httpx.Response(200, content=b"binary-image", headers={"content-type": "image/png"})
         ),
         resolver=lambda host, port: ["93.184.216.34"],
     )
-    binary = json.loads(binary_tool.forward("https://example.org/file.pdf"))
+    binary = json.loads(binary_tool.forward("https://example.org/image.png"))
     assert binary["ok"] is False and binary["error_type"] == "fetch_error"
+
+    broken_pdf = VisitWebpageTool(
+        settings,
+        transport=httpx.MockTransport(
+            lambda req: httpx.Response(200, content=b"%PDF-broken", headers={"content-type": "application/pdf"})
+        ),
+        resolver=lambda host, port: ["93.184.216.34"],
+    )
+    broken = json.loads(broken_pdf.forward("https://example.org/broken.pdf"))
+    assert broken["ok"] is False and broken["error_type"] == "fetch_error"
+
+    import fitz
+
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "Remote PDF useful content")
+    pdf_bytes = document.tobytes()
+    document.close()
+    pdf_tool = VisitWebpageTool(
+        settings,
+        transport=httpx.MockTransport(
+            lambda req: httpx.Response(200, content=pdf_bytes, headers={"content-type": "application/pdf"})
+        ),
+        resolver=lambda host, port: ["93.184.216.34"],
+    )
+    pdf_output = pdf_tool.forward("https://example.org/paper.pdf")
+    assert pdf_output.startswith(UNTRUSTED_START)
+    assert "Remote PDF useful content" in pdf_output
+    assert "application/pdf" in pdf_output
 
 
 def test_wikipedia_tool(make_settings) -> None:

@@ -34,6 +34,10 @@ El sistema SHALL ofrecer una herramienta para recuperar el contenido de una URL 
 - **WHEN** la URL devuelve un tipo de contenido no soportado para extracción de texto
 - **THEN** la herramienta informa del tipo recibido y no intenta interpretarlo como HTML
 
+#### Scenario: PDF remoto
+- **WHEN** la URL devuelve un PDF dentro de los límites de tamaño
+- **THEN** la herramienta extrae su texto con PyMuPDF, lo trunca al máximo configurado y lo devuelve delimitado como contenido externo no confiable
+
 ### Requirement: REQ-TOOL-03 Búsqueda en Wikipedia
 El sistema SHALL ofrecer una herramienta de consulta enciclopédica contra la API pública de Wikipedia, configurable por idioma, que devuelva resumen, URL de referencia y enlaces o referencias relevantes. La herramienta SHALL limitar el número de resultados, tratar las respuestas como contenido externo no confiable y devolver errores estructurados ante fallos o ausencia de resultados.
 

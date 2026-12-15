@@ -100,24 +100,25 @@ Las pruebas automatizadas usan preguntas sintéticas y dobles; **no** consumen l
 
 Informe detallado: [`docs/RESULTS.es.md`](RESULTS.es.md) · [`docs/RESULTS.en.md`](RESULTS.en.md).
 
-- **Fecha:** 2026-12-14
-- **Run ID:** `20261214T225316Z-bfac555c` (`.atlas/runs/20261214T225316Z-bfac555c/`)
-- **Modelo:** OpenCode Go / `deepseek-v4.1-flash` (temperature 0, max_steps 20, recovery activado)
-- **Resultado de ejecución:** 9 tareas `completed` y 11 `failed` (techo local 9/20 = 45 % si todas las completadas fueran correctas; la puntuación real solo la determina la API al enviar).
-- **Tareas fallidas:** las 5 tareas con archivo (el endpoint `GET /files/{task_id}` sigue devolviendo 404) y 6 tareas de texto que agotaron los 20 pasos.
-- **Respuestas completadas (9):** `right`; `b, e`; `Extremely.`; `broccoli, celery, lettuce, sweet potatoes`; `Wojciech`; `519`; `CUB`; `Yoshida, Uehara`; `Claus`.
-- **Consumo:** 3 344 792 tokens de entrada y 96 475 de salida (coste de referencia ≈ 0.56 USD según tarifa 0.15/0.60 por Mtok; sujeto al plan Go y a multiplicadores horarios).
-- **Integridad:** 0 URLs de ground truth/repositorios de soluciones en las evidencias de esta ejecución; el control `atlas.security.integrity` estaba activo.
-- **Exportaciones:** `exports/results_20261214T232828Z.{json,csv,xlsx}` dentro del directorio del run.
+- **Fecha:** 2026-12-14 · **Reintento selectivo:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
+- **Modelo:** OpenCode Go / `deepseek-v4.1-flash` (CodeAgent; `max_steps=20` y reintento de las 6 tareas de texto fallidas con `max_steps=30`).
+- **Estado final:** 12 tareas `completed` y 8 `failed`: las 5 tareas con archivo (endpoint `GET /files/{task_id}` en 404) y 3 tareas de texto tras reintento (vídeo de YouTube, LibreTexts, paper NASA).
+- **Techo local:** 12/20 = 60 % si todas las completadas fueran correctas; la puntuación real solo la determina la API al enviar.
+- **Consumo:** 4 005 045 tokens de entrada / 118 094 de salida en el estado final; 6 126 480 / 159 626 incluyendo todos los intentos y reintentos (coste de referencia ≈ 1.01 USD según tarifa 0.15/0.60 por Mtok; sujeto al plan Go y a multiplicadores horarios).
+- **Mejoras aplicadas para el reintento:** lectura de texto de PDF remotos desde `visit_webpage` y filtrado de resultados de búsqueda que apunten a fuentes de respuestas o contengan el `task_id`.
+- **Integridad:** 0 URLs de ground truth/repositorios de soluciones en las evidencias del estado final; el intento previo de la pregunta 2 (URL de dataset de respuestas visible en un resultado de búsqueda, nunca abierta) se descartó y se repitió con el filtro activo.
+- **Archivos:** la descarga de los 5 archivos de entrada desde `gaia-benchmark/GAIA` (`2023/validation/<file_name>`) devolvió HTTP 403 por dataset gated; requiere aceptar condiciones. Una vez disponibles en `ATLAS_LOCAL_TASK_FILES_DIR` (solo archivos de entrada, nunca respuestas), esas 5 tareas pueden relanzarse.
+- **Exportaciones más recientes:** `exports/results_20261215T002948Z.{json,csv,xlsx}` dentro del directorio del run.
 - **Envío oficial:** **no realizado**.
 
 ### Ejecuciones descartadas
 
 - `20261214T220915Z-384c6d3f` y `20261214T223303Z-aa7d4625`: descartadas por un bug de inicialización de herramientas (`is_initialized`) y, en la segunda, por evidencias de búsquedas del `task_id`/posibles respuestas antes de implantar el control de integridad. No se envían ni se usan para la puntuación.
+- Intento previo de la pregunta 2 dentro del run final: descartado por mostrar en resultados de búsqueda una URL de dataset de respuestas (no abierta); repetido con el filtro de resultados activo.
 
 ### Verificación técnica local
 
-- `pytest`: 125 pruebas en verde (unitarias, integración, contrato, herramientas, normalización, seguridad, conectividad, recuperación y prompt injection), con red real bloqueada y sin consumir la API oficial.
+- `pytest`: 145 pruebas en verde (unitarias, integración, contrato, herramientas, normalización, seguridad, conectividad, recuperación y prompt injection), con red real bloqueada y sin consumir la API oficial.
 - `ruff check` y `mypy`: sin errores.
 - `python app.py`: la interfaz arranca en local; sin sesión HF se omite el `LoginButton` OAuth y el envío oficial queda deshabilitado.
 - Prueba sintética real de modelo: `"What is 17 * 23? Reply with only the number."` → `391`.

@@ -176,11 +176,13 @@ Lista completa y valores por defecto: [`.env.example`](.env.example) y [`docs/DE
 
 ## Estado de la evaluación (ejecución local real, no oficial)
 
-- **Fecha:** 2026-12-14 · **Run ID:** `20261214T225316Z-bfac555c`
-- **Modelo:** OpenCode Go / DeepSeek V4.1 Flash.
-- **Resultado:** 9 tareas completadas y 11 fallidas: las 5 tareas con archivo (el endpoint oficial `GET /files/{task_id}` devolvió HTTP 404 en todas) y 6 tareas de texto que alcanzaron el límite de 20 pasos.
-- **Tokens:** 3 344 792 de entrada / 96 475 de salida (coste de referencia ≈ 0.56 USD a 0.15/0.60 USD por Mtok, sujeto a los límites del plan Go).
-- **Puntuación oficial:** **no enviada / desconocida**. El techo local de completadas es 9/20 = 45 %, pero solo la API oficial determina si son correctas.
+- **Fecha:** 2026-12-14 · **Reintento selectivo:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
+- **Modelo:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; reintento de las tareas de texto fallidas con `max_steps=30`).
+- **Resultado:** 12 tareas completadas y 8 fallidas: las 5 tareas con archivo (el endpoint oficial `GET /files/{task_id}` devolvió HTTP 404 en todas) y 3 tareas de texto que agotaron el límite de pasos tras el reintento (vídeo de YouTube, LibreTexts, paper con agencia NASA).
+- **Techo local:** 12/20 = 60 % si todas las completadas fuesen correctas; la puntuación oficial **no se ha enviado / es desconocida** porque el despliegue solo con GitHub no tiene `SPACE_ID` de Hugging Face.
+- **Tokens:** 4 005 045 de entrada / 118 094 de salida en el estado final; 6 126 480 / 159 626 incluyendo todos los intentos y reintentos (coste de referencia ≈ 1.01 USD a 0.15/0.60 USD por Mtok, sujeto al plan Go).
+- **Opción de recuperación de archivos:** descargar los 5 archivos de entrada del dataset oficial gated `gaia-benchmark/GAIA` devolvió HTTP 403 hasta que la cuenta acepte sus condiciones de acceso; una vez descargados en `ATLAS_LOCAL_TASK_FILES_DIR` (solo archivos de entrada, nunca respuestas), esas 5 tareas pueden relanzarse.
+- **Calidad:** 145 pruebas en verde, `ruff check` y `mypy` sin errores.
 
 Informe detallado de resultados: [`docs/RESULTS.es.md`](docs/RESULTS.es.md) · [`docs/RESULTS.en.md`](docs/RESULTS.en.md). Más detalles y notas sobre ejecuciones descartadas: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 

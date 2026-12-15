@@ -51,7 +51,7 @@
 | Límite | Valor por defecto (configurable) |
 |---|---|
 | Descarga de archivo | 20 MB |
-| Página web | 2 MB, 20 000 caracteres, 15 s, 5 redirecciones |
+| Página web / PDF remoto | 8 MB, 20 000 caracteres, 15 s, 5 redirecciones |
 | PDF | 50 páginas, 100 000 caracteres |
 | Hojas de cálculo | 50 000 filas, 200 columnas |
 | ZIP | 100 entradas, 50 MB descomprimido, ratio 100:1 |
@@ -75,7 +75,7 @@
 
 - Sin respuestas, identificadores de tareas ni listas de soluciones en el código fuente.
 - Sin consulta a repositorios de respuestas, datasets con ground truth ni fuentes no autorizadas.
-- Política de integridad aplicada en código (`atlas.security.integrity`): bloquea consultas de búsqueda que contengan el `task_id` de la tarea, UUIDs, frases como `expected answer`, `ground truth`, `answer key`, `questions_data` u `owl-sft`, y URLs con patrones de respuestas/soluciones (`expected_answer`, `ground_truth`, `gaia_validation`, `gaia-benchmark/GAIA`, `magentic_dataset`, trazas MAST, etc.). El prompt del agente también prohíbe explícitamente buscar ground truth. Pruebas en `tests/security/test_integrity_policy.py`.
+- Política de integridad aplicada en código (`atlas.security.integrity`): bloquea consultas de búsqueda que contengan el `task_id` de la tarea, UUIDs, frases como `expected answer`, `ground truth`, `answer key`, `questions_data` u `owl-sft`, y URLs con patrones de respuestas/soluciones (`expected_answer`, `ground_truth`, `gaia_validation`, `gaia-benchmark/GAIA`, `magentic_dataset`, trazas MAST, etc.). El prompt del agente también prohíbe explícitamente buscar ground truth. Además, `web_search` filtra los resultados cuya URL apunte a esas fuentes o que contengan el `task_id` en título, URL o fragmento. Pruebas en `tests/security/test_integrity_policy.py`.
 - Las preguntas se obtienen solo de la API oficial en tiempo de ejecución.
 - Se ejecutan las 20 preguntas sin exclusión selectiva.
 - La puntuación mostrada es exactamente la devuelta por la API; no se recalcula ni se maquilla.

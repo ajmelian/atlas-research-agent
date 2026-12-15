@@ -16,7 +16,12 @@ from ..research.web import (
     wikipedia_results_text,
     wikipedia_search,
 )
-from ..security.integrity import IntegrityPolicyError, validate_search_query, validate_source_url
+from ..security.integrity import (
+    IntegrityPolicyError,
+    is_forbidden_source_url,
+    validate_search_query,
+    validate_source_url,
+)
 from ..security.url_guard import URLSecurityError
 from .common import to_json, tool_error, tool_ok
 
@@ -50,6 +55,7 @@ class WebSearchTool(Tool):
                 )
             limit = max(1, min(int(max_results or 5), 10))
             results = run_search(query, limit, self.settings.search_provider, self.search_fn)
+            results = self._filter_results(results)
             if not results:
                 return tool_ok({"query": query, "results": [], "message": "No results found."})
             payload = tool_ok({"query": query, "results": results})
@@ -58,6 +64,22 @@ class WebSearchTool(Tool):
             return tool_error(exc, error_type="integrity_policy")
         except Exception as exc:
             return tool_error(exc, error_type="search_error", retryable=True)
+
+    def _filter_results(self, results: list[dict[str, str]]) -> list[dict[str, str]]:
+        """Drop search hits that point to answer repositories/datasets or expose the task_id."""
+
+        filtered: list[dict[str, str]] = []
+        for item in results:
+            url = str(item.get("url", ""))
+            if is_forbidden_source_url(url, task_id=self.task_id):
+                continue
+            if (
+                self.task_id
+                and self.task_id.lower() in " ".join(str(item.get(k, "")) for k in ("title", "url", "snippet")).lower()
+            ):
+                continue
+            filtered.append(item)
+        return filtered
 
 
 class VisitWebpageTool(Tool):
@@ -95,6 +117,7 @@ class VisitWebpageTool(Tool):
                     max_chars=self.settings.max_web_chars,
                     timeout=15.0,
                     resolver=self._resolver,
+                    max_pdf_pages=self.settings.max_pdf_pages,
                 )
             return wrap_untrusted("visit_webpage", to_json(page))
         except IntegrityPolicyError as exc:

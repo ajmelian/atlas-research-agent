@@ -75,11 +75,20 @@ def validate_source_url(url: str, *, task_id: str | None = None) -> None:
             raise IntegrityPolicyError(POLICY_MESSAGE)
 
 
+def is_forbidden_source_url(url: str, *, task_id: str | None = None) -> bool:
+    try:
+        validate_source_url(url, task_id=task_id)
+    except IntegrityPolicyError:
+        return True
+    return False
+
+
 __all__ = [
     "FORBIDDEN_QUERY_PHRASES",
     "FORBIDDEN_SOURCE_PATTERNS",
     "POLICY_MESSAGE",
     "IntegrityPolicyError",
+    "is_forbidden_source_url",
     "validate_search_query",
     "validate_source_url",
 ]

@@ -176,11 +176,13 @@ Full list and defaults: [`.env.example`](.env.example) and [`docs/DEPLOYMENT.md`
 
 ## Evaluation status (real local run, not official)
 
-- **Run date:** 2026-12-14 · **Run ID:** `20261214T225316Z-bfac555c`
-- **Model:** OpenCode Go / DeepSeek V4.1 Flash.
-- **Outcome:** 9 tasks completed and 11 failed: all 5 file tasks (the official `GET /files/{task_id}` endpoint returned HTTP 404 for every file task) and 6 text tasks that reached the 20-step limit.
-- **Tokens:** 3,344,792 input / 96,475 output (reference cost ≈ 0.56 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits).
-- **Official score:** **not submitted / unknown**. The local completion ceiling is 9/20 = 45 %, but only the official API determines correctness.
+- **Run date:** 2026-12-14 · **Selective retry:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
+- **Model:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; retry of failed text tasks with `max_steps=30`).
+- **Outcome:** 12 tasks completed and 8 failed: all 5 file tasks (the official `GET /files/{task_id}` endpoint returned HTTP 404 for every file task) and 3 text tasks that reached the step limit after retry (YouTube video, LibreTexts, NASA award paper).
+- **Local ceiling:** 12/20 = 60 % if all completed answers were correct; the official score is **not submitted / unknown** because the GitHub-only deployment has no Hugging Face Space `SPACE_ID`.
+- **Tokens:** 4,005,045 input / 118,094 output in the final run state; 6,126,480 / 159,626 including all attempts and retries (reference cost ≈ 1.01 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits).
+- **File recovery option:** fetching the 5 input files from the official gated `gaia-benchmark/GAIA` dataset returned HTTP 403 until the account accepts its access terms; once downloaded into `ATLAS_LOCAL_TASK_FILES_DIR` (input files only, never answers), those 5 tasks can be rerun.
+- **Quality gates:** 145 tests passing, `ruff check` and `mypy` clean.
 
 Detailed results report: [`docs/RESULTS.en.md`](docs/RESULTS.en.md) · [`docs/RESULTS.es.md`](docs/RESULTS.es.md). More details and discarded-run notes: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 

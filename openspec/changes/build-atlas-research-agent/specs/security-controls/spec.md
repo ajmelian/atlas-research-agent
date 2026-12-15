@@ -131,3 +131,7 @@ El sistema SHALL resolver las preguntas exclusivamente mediante las capacidades 
 #### Scenario: Resultados sin ejecución
 - **WHEN** una tarea no ha sido ejecutada
 - **THEN** no aparece con una respuesta inventada ni se incluye como completada
+
+#### Scenario: Filtrado de resultados de búsqueda
+- **WHEN** una búsqueda web devuelve resultados cuya URL apunta a repositorios o datasets de respuestas, o que contienen el `task_id` de la tarea
+- **THEN** la herramienta descarta esos resultados antes de entregarlos al agente
