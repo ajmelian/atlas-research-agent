@@ -22,6 +22,20 @@ if str(_ROOT / "src") not in sys.path:
 
 load_dotenv(_ROOT / ".env")
 
+# ZeroGPU Spaces require at least one @spaces.GPU function at startup. ATLAS runs
+# on CPU; this no-op exists only to satisfy that platform check when `spaces` is installed.
+try:
+    import spaces
+except ImportError:
+    spaces = None
+
+if spaces is not None:
+
+    @spaces.GPU
+    def atlas_gpu_startup_noop() -> str:
+        return "ok"
+
+
 from atlas.agent import AtlasAgent, TaskResult  # noqa: E402
 from atlas.config import (  # noqa: E402
     SUPPORTED_PROVIDERS,

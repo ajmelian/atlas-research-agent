@@ -94,7 +94,7 @@ Las pruebas automatizadas usan preguntas sintéticas y dobles; **no** consumen l
 
 | Fecha | Modelo / proveedor | Puntuación oficial | Aciertos / total | Notas |
 |---|---|---|---|---|
-| — | — | **pendiente de envío** | — | No hay resultado oficial todavía. El envío está pendiente porque Hugging Face devuelve HTTP 402 al crear un Space Gradio con `cpu-basic` sin suscripción PRO y el `agent_code` debe ser la URL pública del Space. No debe inventarse ninguna puntuación. |
+| — | — | **pendiente de envío** | — | No hay resultado oficial todavía. El Space público `https://huggingface.co/spaces/ajmelper/Final_Assignment_Template` ya está desplegado en hardware gratuito `zero-a10g` y aporta el `agent_code`; el envío está pendiente de autorización expresa del propietario. No debe inventarse ninguna puntuación. |
 
 ### Ejecución local real (sin envío oficial)
 

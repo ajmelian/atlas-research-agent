@@ -9,7 +9,15 @@ ATLAS Research Agent is a general-purpose autonomous research assistant built wi
 - **GitHub:** [ajmelian](https://github.com/ajmelian) · **Hugging Face:** [ajmelper](https://huggingface.co/ajmelper)
 - **License:** MIT
 
-## Important clarification about Hugging Face Spaces and GitHub
+## Hugging Face Space deployment and GitHub source
+
+**Update 2026-12-15:** the agent is now deployed and running in a public Hugging Face Space using the free **ZeroGPU (`zero-a10g`)** hardware:
+
+- **Space:** https://huggingface.co/spaces/ajmelper/Final_Assignment_Template
+- **Runtime URL:** https://ajmelper-final-assignment-template.hf.space
+- **Official `agent_code`:** `https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`
+
+`zero-a10g` is free but requires at least one function decorated with `@spaces.GPU` at startup; ATLAS runs on CPU, so `app.py` defines a minimal `@spaces.GPU` no-op solely to satisfy that platform check (guarded so local runs do not need the `spaces` package). The standard `cpu-basic` hardware still returned HTTP 402 for Gradio without PRO.
 
 The course instructions suggest deploying the agent as a free Gradio Space on Hugging Face and using that Space URL as the `agent_code` code link. However, when this project was ready to deploy (2026-12-14), Hugging Face returned **HTTP 402 Payment Required** when creating a Gradio (or Docker) Space with the `cpu-basic` hardware:
 
@@ -17,15 +25,15 @@ The course instructions suggest deploying the agent as a free Gradio Space on Hu
 Static Spaces are free for everyone, but hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription.
 ```
 
-Only **static** Spaces are currently free for everyone; a static Space cannot run a Python/Gradio backend. Because the project explicitly avoids contracting paid infrastructure without authorization, **Hugging Face Spaces could not be used for free as the course documentation indicates**. As an alternative, the complete public source code is hosted on **GitHub**:
+Only **static** Spaces and the free **ZeroGPU (`zero-a10g`)** flavor with a `@spaces.GPU` function could be used without PRO; the default `cpu-basic` Gradio flavor returned HTTP 402. Because the project explicitly avoids contracting paid infrastructure, the deployment uses the free ZeroGPU flavor, while the complete public source code and bilingual documentation are hosted on **GitHub**:
 
-- Repository: `https://github.com/ajmelian/atlas-research-agent`
+- GitHub repository: `https://github.com/ajmelian/atlas-research-agent`
+- Hugging Face Space: `https://huggingface.co/spaces/ajmelper/Final_Assignment_Template`
 
-Consequences of this substitution:
+Consequences:
 
-- The code runs locally and is fully testable.
-- There is no Hugging Face `SPACE_ID` in this deployment, so the official submission button remains disabled by default; the official API requires the public code URL and a Hugging Face authenticated username.
-- **No official score has been submitted or obtained yet.** The local run results below come from real executions of the agent, not from the official scoring API.
+- The code runs locally, is fully testable, and the Space is live (verified end-to-end with a synthetic question).
+- **No official score has been submitted or obtained yet.** The local run results below come from real executions of the agent, not from the official scoring API. The Space provides the required `agent_code`; official submission awaits explicit owner authorization.
 
 ## What it does
 
@@ -183,7 +191,7 @@ Full list and defaults: [`.env.example`](.env.example) and [`docs/DEPLOYMENT.md`
 - **Outcome:** **16 tasks completed and 4 failed** (local ceiling **16/20 = 80 %** if all completed answers were correct). Failures: question 2 (YouTube video, step limit), question 4 (chess-puzzle image, 700 s timeout), question 8 (LibreTexts, step limit), question 15 (NASA award paper, step limit).
 - **File tasks:** after the owner accepted the access terms of the official gated `gaia-benchmark/GAIA` dataset, only the 5 input files were downloaded to the git-ignored local inbox `.atlas/task_files/` (no parquet/metadata/ground truth). Re-running with `ATLAS_LOCAL_TASK_FILES_DIR` solved 4 of 5 file tasks (2 MP3 with local Whisper, 1 `.py` read as inert text, 1 XLSX); only the chess-puzzle image timed out.
 - **Tokens recorded:** 3,253,213 input / 92,273 output in the final state of the last attempts; 6,270,816 / 166,670 across all attempts with data (the timed-out image attempt reported no tokens). Reference cost ≈ 1.04 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits.
-- **Official score:** **not submitted / unknown** because the GitHub-only deployment has no Hugging Face Space `SPACE_ID`.
+- **Official score:** **not submitted / unknown**; the public Space is deployed and provides the `agent_code` (`https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`), and official submission awaits explicit owner authorization.
 - **Quality gates:** 146 tests passing, `ruff check` and `mypy` clean.
 
 Detailed results report: [`docs/RESULTS.en.md`](docs/RESULTS.en.md) · [`docs/RESULTS.es.md`](docs/RESULTS.es.md). More details and discarded-run notes: [`docs/EVALUATION.md`](docs/EVALUATION.md).

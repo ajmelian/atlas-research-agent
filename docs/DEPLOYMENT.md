@@ -73,9 +73,13 @@ Todas las variables están documentadas en `.env.example` (sin valores reales). 
 | `SPACE_ID` | inyectado por Hugging Face | Construye `agent_code` |
 | `SPACE_HOST` | inyectado por Hugging Face | Informativo |
 
-## 4. Despliegue en Hugging Face Spaces (CPU gratuito)
+## 4. Despliegue en Hugging Face Spaces
 
-1. Crear un Space Gradio público propiedad de `ajmelper` (o de la cuenta del operador), hardware **CPU básico gratuito**. No seleccionar hardware de pago.
+**Estado 2026-12-15:** desplegado y en ejecución en `ajmelper/Final_Assignment_Template` con hardware gratuito **`zero-a10g`** (ZeroGPU), porque `cpu-basic` para Gradio devolvió HTTP 402 sin PRO. El Space está en estado `RUNNING`, con `ATLAS_API_KEY`, precios 0.15/0.60, `ATLAS_AUDIO_BACKEND=local` y `ATLAS_AUDIO_LOCAL_MODEL=base`, y verificado de extremo a extremo.
+
+`zero-a10g` exige al menos una función `@spaces.GPU` al arrancar; `app.py` incluye el no-op `atlas_gpu_startup_noop` decorado con `@spaces.GPU` cuando el paquete `spaces` está disponible. El agente sigue ejecutándose en CPU.
+
+1. Crear un Space Gradio público propiedad de `ajmelper` (o de la cuenta del operador), hardware gratuito **`zero-a10g`** (o `cpu-basic` si la cuenta tiene PRO). No seleccionar hardware de pago.
 2. Subir el repositorio (o clonar el Space y copiar el proyecto) manteniendo `app.py` en la raíz.
 3. Metadatos del README del Space:
 
