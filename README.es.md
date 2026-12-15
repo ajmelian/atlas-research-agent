@@ -33,7 +33,7 @@ Solo los Spaces **estáticos** y el flavor gratuito **ZeroGPU (`zero-a10g`)** co
 Consecuencias:
 
 - El código se ejecuta en local, es completamente testeable y el Space está en marcha (verificado de extremo a extremo con una pregunta sintética).
-- **Todavía no se ha enviado nada a la API oficial ni existe una puntuación oficial.** Los resultados locales que se muestran abajo proceden de ejecuciones reales del agente. El Space ya aporta el `agent_code` necesario; el envío oficial queda pendiente de autorización expresa del propietario.
+- **Envío oficial completado (2026-12-15):** la API oficial devolvió **60.0 % (12/20 aciertos)** para el usuario `ajmelper` con el `agent_code` del Space, actualizando la clasificación. Se supera el mínimo del curso del 30 % y se alcanza el objetivo técnico del 60 %. Los resultados locales que se muestran abajo proceden de ejecuciones reales del agente.
 
 ## Qué es y para qué sirve
 
@@ -184,14 +184,14 @@ Las pruebas usan preguntas sintéticas y dobles locales; la suite automatizada b
 
 Lista completa y valores por defecto: [`.env.example`](.env.example) y [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-## Estado de la evaluación (ejecución local real, no oficial)
+## Estado de la evaluación (resultado oficial: 60.0 % — 12/20)
 
 - **Fecha:** 2026-12-14 · **Reintentos selectivos:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
 - **Modelo:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; reintentos con `max_steps=30`, lectura de PDF remoto y backend de audio local `faster-whisper:base`).
 - **Resultado:** **16 tareas completadas y 4 fallidas** (techo local **16/20 = 80 %** si todas las completadas fuesen correctas). Fallos: pregunta 2 (vídeo de YouTube, límite de pasos), pregunta 4 (imagen de puzzle de ajedrez, tiempo máximo de 700 s), pregunta 8 (LibreTexts, límite de pasos), pregunta 15 (paper de agencia NASA, límite de pasos).
 - **Tareas con archivo:** tras aceptar el propietario las condiciones de acceso del dataset oficial gated `gaia-benchmark/GAIA`, se descargaron solo los 5 archivos de entrada al buzón local ignorado por Git `.atlas/task_files/` (sin parquet, metadatos ni ground truth). Al relanzar con `ATLAS_LOCAL_TASK_FILES_DIR` se resolvieron 4 de las 5 tareas con archivo (2 MP3 con Whisper local, 1 `.py` leído como texto inerte, 1 XLSX); solo la imagen del puzzle de ajedrez agotó el tiempo.
 - **Tokens registrados:** 3 253 213 de entrada / 92 273 de salida en el estado final de las últimas tentativas; 6 270 816 / 166 670 en todos los intentos con datos (la tentativa de imagen agotada por tiempo no informó tokens). Coste de referencia ≈ 1.04 USD a 0.15/0.60 USD por Mtok, sujeto al plan Go.
-- **Puntuación oficial:** **no enviada / desconocida**; el Space público ya está desplegado y aporta el `agent_code` (`https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`); el envío oficial queda pendiente de autorización expresa del propietario.
+- **Puntuación oficial:** **60.0 % — 12/20 aciertos** (enviada el 2026-12-15T12:34:17Z como `ajmelper` con `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; mensaje de la API: `High score updated on leaderboard.`). Supera el mínimo del 30 % y alcanza el objetivo del 60 %; el techo local del 80 % no se alcanzó porque las 4 tareas fallidas se enviaron vacías.
 - **Calidad:** 146 pruebas en verde, `ruff check` y `mypy` sin errores.
 
 Informe detallado de resultados: [`docs/RESULTS.es.md`](docs/RESULTS.es.md) · [`docs/RESULTS.en.md`](docs/RESULTS.en.md). Más detalles y notas sobre ejecuciones descartadas: [`docs/EVALUATION.md`](docs/EVALUATION.md).

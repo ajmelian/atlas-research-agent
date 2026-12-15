@@ -94,9 +94,9 @@ Las pruebas automatizadas usan preguntas sintéticas y dobles; **no** consumen l
 
 | Fecha | Modelo / proveedor | Puntuación oficial | Aciertos / total | Notas |
 |---|---|---|---|---|
-| — | — | **pendiente de envío** | — | No hay resultado oficial todavía. El Space público `https://huggingface.co/spaces/ajmelper/Final_Assignment_Template` ya está desplegado en hardware gratuito `zero-a10g` y aporta el `agent_code`; el envío está pendiente de autorización expresa del propietario. No debe inventarse ninguna puntuación. |
+| 2026-12-15T12:34:17Z | OpenCode Go / `deepseek-v4.1-flash` | **60.0 %** | **12 / 20** | Usuario `ajmelper`; `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main` (Space gratuito `zero-a10g`). Mensaje API: `Score calculated successfully: 12/20 total questions answered correctly (20 valid tasks attempted). High score updated on leaderboard.` Supera el 30 % exigido y alcanza el objetivo del 60 %; no llega a la aspiración del 80 %. |
 
-### Ejecución local real (sin envío oficial)
+### Ejecución local real (base del envío oficial)
 
 Informe detallado: [`docs/RESULTS.es.md`](RESULTS.es.md) · [`docs/RESULTS.en.md`](RESULTS.en.md).
 
@@ -108,7 +108,7 @@ Informe detallado: [`docs/RESULTS.es.md`](RESULTS.es.md) · [`docs/RESULTS.en.md
 - **Consumo registrado:** 3 253 213 tokens de entrada / 92 273 de salida en el estado final de las últimas tentativas; 6 270 816 / 166 670 en todos los intentos con datos. Coste de referencia ≈ 1.04 USD según tarifa 0.15/0.60 por Mtok; sujeto al plan Go y a multiplicadores horarios.
 - **Integridad:** 0 URLs de ground truth/repositorios de soluciones en las evidencias del estado final.
 - **Exportaciones más recientes:** `exports/results_20261215T113153Z.{json,csv,xlsx}` dentro del directorio del run.
-- **Envío oficial:** **no realizado**.
+- **Envío oficial:** **realizado el 2026-12-15T12:34:17Z** con autorización expresa del propietario; resultado oficial **60.0 % (12/20)**; las 4 tareas fallidas se enviaron vacías.
 
 ### Ejecuciones descartadas
 

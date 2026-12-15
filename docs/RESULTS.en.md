@@ -2,7 +2,7 @@
 
 **Language:** English · [Español](RESULTS.es.md)
 
-**Status:** real local run with selective retries completed; **no official submission and no official score**. This document must not be interpreted as a course score.
+**Status:** evaluation completed and **official submission performed**. Official API score: **60.0 % (12/20 correct)**. The local ceiling of completed answers was 80 % (16/20); the 4 failed tasks were submitted empty.
 
 ## 1. Executive summary
 
@@ -16,14 +16,14 @@
 | Completed | **16** |
 | Failed | **4** (1 with file + 3 text) |
 | Local ceiling (if all completed answers were correct) | **16/20 = 80 %** |
-| Official score | **Not submitted / unknown** |
+| Official score | **60.0 % — 12/20 correct** (official API, 2026-12-15T12:34:17Z) |
 | Tokens recorded (final state of last attempt) | 3,253,213 input / 92,273 output (the timed-out attempt of question 4 reported no tokens) |
 | Tokens recorded (all attempts with data) | 6,270,816 input / 166,670 output |
 | Reference cost (all attempts) | ≈ 1.04 USD (0.15/0.60 USD per Mtok; subject to Go plan and time multipliers) |
 | Ground-truth evidence in final state | 0 |
-| Official submission performed | No |
+| Official submission performed | **Yes** — user `ajmelper`, `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main` |
 
-The minimum course score is 30 % (6/20). The local completion ceiling is **80 %** (16/20), but **only the official API can determine the actual score** and submission is still pending.
+The minimum course score is 30 % (6/20). The **official score is 60.0 % (12/20)**, meeting the minimum and the 60 % technical target; the 80 % aspiration was not reached. The local ceiling of completed answers was 80 % (16/20), meaning 12 of the 16 completed answers matched the API's expected answer exactly.
 
 ## 2. Results per question
 
@@ -93,5 +93,5 @@ Further retries of these 4 tasks with the same approach are not recommended give
 
 ## 7. Limitations and next steps
 
-1. **Official submission blocked:** without a public Hugging Face Space (`SPACE_ID`) submission stays disabled. Hugging Face returned HTTP 402 when creating a Gradio `cpu-basic` Space without a PRO subscription. Public source code is on GitHub.
-2. **Official score:** none yet; no score other than the one returned by the API after a real submission should be published or inferred. The local ceiling is 16/20 = 80 %.
+1. **Official result:** **60.0 % (12/20)** from the official API; API message: `Score calculated successfully: 12/20 total questions answered correctly (20 valid tasks attempted). High score updated on leaderboard.` The public Space is deployed on free `zero-a10g` hardware and serves as `agent_code`.
+2. **Improvement margin:** the 4 failed tasks (questions 2, 4, 8 and 15) were submitted with empty answers; improving them could approach the 80 % local ceiling.

@@ -2,7 +2,7 @@
 
 **Idioma:** Español · [English](RESULTS.en.md)
 
-**Estado:** ejecución local real con reintentos selectivos completada; **sin envío oficial y sin puntuación oficial**. Este documento no debe interpretarse como una puntuación del curso.
+**Estado:** evaluación completada y **envío oficial realizado**. Puntuación oficial de la API: **60.0 % (12/20 aciertos)**. El techo local de completadas era 80 % (16/20); las 4 tareas fallidas se enviaron vacías.
 
 ## 1. Resumen ejecutivo
 
@@ -16,14 +16,14 @@
 | Completadas | **16** |
 | Fallidas | **4** (1 con archivo + 3 de texto) |
 | Techo local (si todas las completadas fuesen correctas) | **16/20 = 80 %** |
-| Puntuación oficial | **No enviada / desconocida** |
+| Puntuación oficial | **60.0 % — 12/20 aciertos** (API oficial, 2026-12-15T12:34:17Z) |
 | Tokens registrados (estado final de la última tentativa) | 3 253 213 entrada / 92 273 salida (la tentativa agotada por tiempo de la pregunta 4 no informó tokens) |
 | Tokens registrados (todos los intentos con datos) | 6 270 816 entrada / 166 670 salida |
 | Coste de referencia (todos los intentos) | ≈ 1.04 USD (0.15/0.60 USD por Mtok; sujeto al plan Go y multiplicadores horarios) |
 | Evidencias de ground truth en el estado final | 0 |
-| Envío oficial realizado | No |
+| Envío oficial realizado | **Sí** — usuario `ajmelper`, `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main` |
 
-La puntuación mínima del curso es 30 % (6/20). El techo local de completadas es **80 %** (16/20), pero **solo la API oficial puede determinar la puntuación real** y el envío está pendiente.
+La puntuación mínima del curso es 30 % (6/20). La **puntuación oficial es 60.0 % (12/20)**, por lo que se supera el mínimo y se alcanza el objetivo técnico del 60 %; no se alcanzó la aspiración del 80 %. El techo local de completadas era 80 % (16/20), lo que indica que 12 de las 16 respuestas completadas coincidieron exactamente con la respuesta esperada por la API.
 
 ## 2. Resultados por pregunta
 
@@ -93,5 +93,5 @@ No se recomienda seguir reintentando estas 4 tareas con el mismo enfoque dado el
 
 ## 7. Limitaciones y siguientes pasos
 
-1. **Envío oficial bloqueado:** sin un Space público de Hugging Face (`SPACE_ID`), el envío permanece deshabilitado. Hugging Face devolvió HTTP 402 al crear un Space Gradio `cpu-basic` sin suscripción PRO. El código público está en GitHub.
-2. **Puntuación oficial:** no existe todavía; no debe publicarse ni inferirse una puntuación distinta de la que devuelva la API tras un envío real. El techo local es 16/20 = 80 %.
+1. **Resultado oficial:** **60.0 % (12/20)** según la API oficial; el mensaje devuelto fue `Score calculated successfully: 12/20 total questions answered correctly (20 valid tasks attempted). High score updated on leaderboard.` El Space público está desplegado en hardware gratuito `zero-a10g` y sirve como `agent_code`.
+2. **Margen de mejora:** las 4 tareas fallidas (preguntas 2, 4, 8 y 15) se enviaron con respuesta vacía; mejorar esos casos podría acercarse al techo local del 80 %.

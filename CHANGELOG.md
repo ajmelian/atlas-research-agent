@@ -52,11 +52,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Prueba real en el Space desplegado: `12 * 12` → `144` (2.5 s, 3 719/35 tokens, coste `$0.0006`).
 - Prueba real de transcripción local: MP3 de tarea transcrito con `faster-whisper:base` en ~2.6 s.
 - Evaluación local real de 20 preguntas (run `20261214T225316Z-bfac555c`): 16 completadas, 4 fallidas, 0 evidencias de ground truth en el estado final; exportada a JSON/CSV/XLSX.
+- Envío oficial: **60.0 % (12/20)** — supera el mínimo del 30 % y alcanza el objetivo del 60 %.
 - `GET /files/{task_id}` sigue devolviendo 404 para las 5 tareas con archivo (re-verificado el 2026-12-14); recuperadas a través del buzón local con archivos oficiales de entrada.
 
 ### Known issues / pending
 
-- **Envío oficial pendiente:** el Space público ya existe y aporta `agent_code` (`https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`); falta autorización expresa del propietario para enviar. No existe puntuación oficial todavía.
+- **Envío oficial completado:** 2026-12-15T12:34:17Z, usuario `ajmelper`, `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; puntuación oficial **60.0 % (12/20 aciertos)**; `High score updated on leaderboard.` Las 4 tareas fallidas se enviaron vacías.
 - 4 tareas siguen fallando: pregunta 2 (vídeo de YouTube), pregunta 4 (imagen de puzzle de ajedrez, timeout 700 s), pregunta 8 (LibreTexts) y pregunta 15 (paper NASA).
 - El Space se ejecuta en hardware gratuito `zero-a10g` con un no-op `@spaces.GPU`; `cpu-basic` para Gradio requiere PRO (HTTP 402).
 - No se han subido `.env`, `.atlas/` ni los archivos de tarea al repositorio de GitHub ni al Space.

@@ -33,7 +33,7 @@ Only **static** Spaces and the free **ZeroGPU (`zero-a10g`)** flavor with a `@sp
 Consequences:
 
 - The code runs locally, is fully testable, and the Space is live (verified end-to-end with a synthetic question).
-- **No official score has been submitted or obtained yet.** The local run results below come from real executions of the agent, not from the official scoring API. The Space provides the required `agent_code`; official submission awaits explicit owner authorization.
+- **Official submission completed (2026-12-15):** the official API returned **60.0 % (12/20 correct)** for user `ajmelper` with the Space `agent_code`, updating the leaderboard. This meets the 30 % course threshold and the 60 % technical target. The local run results below come from real executions of the agent.
 
 ## What it does
 
@@ -184,14 +184,14 @@ Tests use synthetic questions and local doubles; real network sockets are blocke
 
 Full list and defaults: [`.env.example`](.env.example) and [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-## Evaluation status (real local run, not official)
+## Evaluation status (official result: 60.0 % — 12/20)
 
 - **Run date:** 2026-12-14 · **Selective retries:** 2026-12-15 · **Run ID:** `20261214T225316Z-bfac555c`
 - **Model:** OpenCode Go / DeepSeek V4.1 Flash (CodeAgent; retries with `max_steps=30`, remote PDF reading, local `faster-whisper:base` audio backend).
 - **Outcome:** **16 tasks completed and 4 failed** (local ceiling **16/20 = 80 %** if all completed answers were correct). Failures: question 2 (YouTube video, step limit), question 4 (chess-puzzle image, 700 s timeout), question 8 (LibreTexts, step limit), question 15 (NASA award paper, step limit).
 - **File tasks:** after the owner accepted the access terms of the official gated `gaia-benchmark/GAIA` dataset, only the 5 input files were downloaded to the git-ignored local inbox `.atlas/task_files/` (no parquet/metadata/ground truth). Re-running with `ATLAS_LOCAL_TASK_FILES_DIR` solved 4 of 5 file tasks (2 MP3 with local Whisper, 1 `.py` read as inert text, 1 XLSX); only the chess-puzzle image timed out.
 - **Tokens recorded:** 3,253,213 input / 92,273 output in the final state of the last attempts; 6,270,816 / 166,670 across all attempts with data (the timed-out image attempt reported no tokens). Reference cost ≈ 1.04 USD at 0.15/0.60 USD per Mtok, subject to Go plan limits.
-- **Official score:** **not submitted / unknown**; the public Space is deployed and provides the `agent_code` (`https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`), and official submission awaits explicit owner authorization.
+- **Official score:** **60.0 % — 12/20 correct** (submitted 2026-12-15T12:34:17Z as `ajmelper` with `agent_code=https://huggingface.co/spaces/ajmelper/Final_Assignment_Template/tree/main`; API message: `High score updated on leaderboard.`). This meets the 30 % minimum and the 60 % target; the 80 % local ceiling was not reached because the 4 failed tasks were submitted empty.
 - **Quality gates:** 146 tests passing, `ruff check` and `mypy` clean.
 
 Detailed results report: [`docs/RESULTS.en.md`](docs/RESULTS.en.md) · [`docs/RESULTS.es.md`](docs/RESULTS.es.md). More details and discarded-run notes: [`docs/EVALUATION.md`](docs/EVALUATION.md).
